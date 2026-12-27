@@ -150,9 +150,20 @@ function findPiper() {
 }
 // Voices another of Carol and Josh's games already downloaded are used from there.
 function sharedModel(voice) { for (const app of ["sona-knockout", "sona-ballpark"]) { const m = GLib.build_filenamev([GLib.get_user_data_dir(), app, "voices", voice + ".onnx"]); if (GLib.file_test(m, GLib.FileTest.EXISTS) && GLib.file_test(m + ".json", GLib.FileTest.EXISTS)) return m; } return null; }
+// The Piper engine of 2023 (the one downloaded for Arch, Debian, Ubuntu and Fedora) refuses voice
+// files that list two-letter sounds such as "aɪ", which newer voices do. It gets a copy without them.
+function isOldPiper(path) { const dir = GLib.path_get_dirname(path); return ["libpiper_phonemize.so.1", "piper_phonemize.dll"].some(f => GLib.file_test(GLib.build_filenamev([dir, f]), GLib.FileTest.EXISTS)); }
+function oldConfig(model) {
+  const out = GLib.build_filenamev([VOICE_DIR, GLib.path_get_basename(model) + ".old.json"]);
+  if (GLib.file_test(out, GLib.FileTest.EXISTS)) return out;
+  const c = JSON.parse(readText(model + ".json")), m = c.phoneme_id_map || {};
+  for (const k of Object.keys(m)) if ([...k].length !== 1) delete m[k];
+  GLib.mkdir_with_parents(VOICE_DIR, 0o755); GLib.file_set_contents(out + ".part", JSON.stringify(c)); GLib.rename(out + ".part", out);
+  return out;
+}
 function voiceUrl(id) { const m = /^([a-z]{2})_([A-Z]{2})-(.+)-(x_low|low|medium|high)$/.exec(id || ""); return m ? "https://huggingface.co/rhasspy/piper-voices/resolve/main/" + m[1] + "/" + m[1] + "_" + m[2] + "/" + m[3] + "/" + m[4] + "/" + id + ".onnx" : null; }
 class Booth {
-  constructor(win) { this.win = win; this.piper = SILENT ? null : findPiper(); this.queue = []; this.playing = false; this.token = 0; this.cur = null; this.getting = {}; this.made = new Map(); this.spoken = 0; }
+  constructor(win) { this.win = win; this.piper = SILENT ? null : findPiper(); this.old = !!this.piper && isOldPiper(this.piper); this.queue = []; this.playing = false; this.token = 0; this.cur = null; this.getting = {}; this.made = new Map(); this.spoken = 0; }
   role(id) { return TM.ROLES.find(r => r.id === id) || TM.ROLES[0]; }
   usePiper() { return !!this.piper && this.win.S.piper && !SILENT; }
   model(voice) {
@@ -176,7 +187,9 @@ class Booth {
     const p = this.model(voice).then(model => new Promise((res, rej) => {
       GLib.mkdir_with_parents(LINES_DIR, 0o700);
       try {
-        const proc = Gio.Subprocess.new([this.piper, "--model", model, "--output_file", out + ".part.wav", "--length_scale", String(Math.round(1000 / rate) / 1000), "--sentence_silence", "0.15"],
+        const args = [this.piper, "--model", model, "--output_file", out + ".part.wav", "--length_scale", String(Math.round(1000 / rate) / 1000), "--sentence_silence", "0.15"];
+        if (this.old) args.push("--config", oldConfig(model));
+        const proc = Gio.Subprocess.new(args,
           Gio.SubprocessFlags.STDIN_PIPE | Gio.SubprocessFlags.STDOUT_SILENCE | Gio.SubprocessFlags.STDERR_SILENCE);
         proc.communicate_utf8_async(String(text).replace(/\s+/g, " ") + "\n", null, (pr, r) => {
           try { pr.communicate_utf8_finish(r); } catch (e) { rej(e); return; }
