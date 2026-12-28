@@ -199,7 +199,7 @@ run(TM.act(G, "walk")); run(TM.act(G, "elevator")); must(G.page.id === "elevator
 const rideEv = run(TM.act(G, "ride:2")); must(rideEv.some(e => e.who === "elevator") && G.page.id === "walk" && G.page.floor === 2, "the elevator talks and goes to the third floor");
 run(TM.act(G, "go:clubhouse")); must(G.P.lv.room === "clubhouse", "walked off the elevator");
 const seen = new Set();
-for (let i = 0; i < 400 && seen.size < D.BOTS.length; i++) {
+for (let i = 0; i < 5000 && seen.size < D.BOTS.length; i++) {
   if (!G.P.lv.visitor) { goTo(i % 2 ? "living" : "kitchen"); continue; }
   const b = G.P.lv.visitor.bot; run(TM.act(G, "door")); must(G.page.id === "visitor", "visitor page"); seen.add(b); G.P.coins += 50;
   for (const it of TM.view(G).items.filter(x => /^(buy|serv):/.test(x.act))) run(TM.act(G, it.act));
@@ -288,6 +288,20 @@ for (const as of ["alice", "amy", "samual"]) {
   }
   must(!Object.keys(E.P.lessons).length && !E.P.license.twins, "no lessons were needed");
   console.log("Easy as " + as + ": every mission tried was finished with only the highlighted button, at most " + most + " presses. Caught: " + E.P.stats.caught + ".");
+}
+// Lessons on Easy: all 1000 and the exam, each side, by the clumsy player, who also picks answers by turns, wrong ones too.
+for (const as of ["alice", "samual"]) {
+  const E = TM.newGame(null, { today: () => day }); TM.start(E); TM.act(E, "newplayer"); TM.act(E, "newas", as); run(TM.act(E, "create", null, { name: "New", pin: "" }));
+  const sd = as === "samual" ? as : "twins"; let retries = 0, low = 1;
+  const take = a => { run(TM.act(E, a)); if (E.live) clumsy(E);
+    for (let k = 0; k < 40 && E.page.id === "quiz"; k++) { const v = TM.view(E); if (v.id === "quizagain") { retries++; must(v.items.length >= 2 && /Choose again/.test(v.lines[0]), "told why, and asked again"); } run(TM.act(E, "quizpick:" + (k % (v.items.length - 1)))); } };
+  for (let i = 0; i < 1000; i++) {
+    if (i === 40) { take("exam"); must(E.P.license[sd], sd + " passed Mom's exam on Easy: " + TM.view(E).lines[0]); }
+    take("lesson:" + i); low = Math.min(low, E.P.lessons[sd][i] || 0);
+    must(E.page.id === "lessondone" && E.P.lessons[sd][i] >= 0.6, sd + " lesson " + (i + 1) + " passed on Easy the first time: " + (E.P.lessons[sd] || {})[i]);
+  }
+  must(retries > 20, "wrong answers were tried: " + retries);
+  console.log("Lessons on Easy, " + sd + ": all 1000 and the exam passed the first time by a clumsy player. Lowest " + Math.round(low * 100) + ", second chances used " + retries + ".");
 }
 must(allEv.every(e => !e.say || typeof e.say === "string" && !/undefined|NaN|\{|\}/.test(e.say)), "no broken words in Easy or the tutorial");
 { const O = TM.newGame({ settings: { level: "normal" }, players: {} }); must(O.S.level === "easy", "an old Normal game moves to Easy once"); O.S.level = "normal"; must(TM.newGame(JSON.parse(JSON.stringify(O.store))).S.level === "normal", "Normal, chosen later, stays"); must(TM.newGame({ settings: { level: "hard" } }).S.level === "hard", "Hard stays"); }

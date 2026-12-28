@@ -446,7 +446,7 @@ function lessonsView(G, b) {
     if (g === 7) items.push(b("9. The Tormenting Sibling Exam with Mom" + (licensed(P) ? ", passed: you have your license" : lessonsPassed(P) >= 40 ? "" : ", opens after the first 40 lessons"), "exam", "9", lessonsPassed(P) >= 40 && !licensed(P)));
   }
   items.push(b("Back", from === "room" ? "room" : "home"));
-  return { id: "lessons", title: "Lessons with " + te.name, lines: [te.about, easy(G) && !licensed(P) ? "You are playing on Easy, so lessons are only for fun. You may play missions without them." : licenseLine(P), "There are 1000 lessons. The first 40 lead to Mom's exam and your Tormenting License. After that, a new skill lesson opens for about every two missions: learn it, then try it out on your sibling. Pass a lesson with 60 or more to open the next one.", "Lessons passed: " + lessonsPassed(P) + " of 1000."], items: items, back: from === "room" ? "room" : "home" };
+  return { id: "lessons", title: "Lessons with " + te.name, lines: [te.about, easy(G) && !licensed(P) ? "You are playing on Easy, so lessons are only for fun. You may play missions without them." : licenseLine(P), "There are 1000 lessons. The first 40 lead to Mom's exam and your Tormenting License. After that, a new skill lesson opens for about every two missions: learn it, then try it out on your sibling. Pass a lesson with 60 or more to open the next one.", easy(G) ? "On Easy, every lesson you finish is passed. If an answer is not right, you hear why, and choose again." : "", "Lessons passed: " + lessonsPassed(P) + " of 1000."].filter(Boolean), items: items, back: from === "room" ? "room" : "home" };
 }
 function unitView(G, b) {
   var P = G.P, sd = side(P), g = G.page.unit, best = P.lessons[sd] || {}, r = groupRange(g), items = [];
@@ -497,14 +497,14 @@ function nextDrill(G, L) {
   L.i++; var d = L.drills[L.i];
   if (!d) return endDrills(G, L);
   L.phase = "intro"; L.t = 0; L.strike = null; L.d = d;
-  var sp = L.speed * (d.speed || 1);
+  var sp = L.speed * (L.easy ? Math.min(1.1, d.speed || 1) : d.speed || 1);   // Easy: later drills are hardly faster
   if (d.t === "sneak") { Object.assign(L, { mode: d.mode, need: d.steps, done: 0, susp: 0, cover: false, coverAt: 0.5, look: false, lookAt: 2.5, creak: null, creaks: d.creaks || 0, sound: d.mode === "ears" ? "snore" : "chatter", loud: d.mode === "ears" ? (L.easy ? 2.8 : 1.8) : 2.4, speed: sp }); }
   else L.strike = newStrike(d.style, { speed: sp, easy: L.easy, rng: L.rng, lr: d.lr, len: d.lr ? 6 : d.len });
   return [say((L.drills.length > 1 ? "Drill " + (L.i + 1) + " of " + L.drills.length + ". " : "") + drillInstr(G, L), "narrator")];
 }
 function lessonTick(G, L, dt, busy) {
   if (L.phase === "intro") { if (!busy && L.t > 0.5) { L.phase = L.d.t === "sneak" ? "sneak" : "strike"; L.t = 0; } return []; }
-  if (L.phase === "sneak") { var ev = sneakTick(L, dt); return L.susp >= 100 ? ev.concat(drillDone(G, L, 0, "They would have caught you!")) : ev; }
+  if (L.phase === "sneak") { var ev = sneakTick(L, dt); easySusp(L); return L.susp >= 100 ? ev.concat(drillDone(G, L, 0, "They would have caught you!")) : ev; }
   if (L.phase === "strike") { var e2 = strikeTick(L.strike, dt); return L.strike.done ? e2.concat(drillDone(G, L, L.strike.q)) : e2; }
   if (L.phase === "between") { if (!busy && L.t > 0.6) return nextDrill(G, L); return []; }
   if (L.phase === "over") { if (!busy && L.t > 0.8) { var p = L.after; G.live = null;
@@ -512,7 +512,10 @@ function lessonTick(G, L, dt, busy) {
     go(G, p.id, p); return [{ amb: G.P.lv ? ROOM[G.P.lv.room].amb : null, level: 1 }].concat(p.ev || []); } }
   return [];
 }
+// Easy: nobody is caught in a lesson, and a drill you finish is a drill you pass.
+function easySusp(L) { if (L.easy) L.susp = Math.min(L.susp, 90); }
 function drillDone(G, L, q, why) {
+  if (L.easy && L.tut === undefined) q = Math.max(q, L.exam ? 0.75 : 0.6);
   var who = L.exam ? "mom" : teacher(G.P).role, lines = L.exam ? MOM_SAYS : teacher(G.P);
   L.qs.push(clamp(q, 0, 1)); L.phase = "between"; L.t = 0;
   if (L.tut !== undefined) return [snd("good"), say(q >= 0.6 ? "Well done! You've got it." : "Good try. You can practice again, or just go on. You don't have to be perfect.")];
@@ -525,8 +528,8 @@ function lessonKey(G, L, k) {
   if (k === "r") return [{ hush: true }, say(drillInstr(G, L), "narrator", true)];
   if (k === "s") return [help((L.tut !== undefined ? "Practice" : L.exam ? "The exam" : "Lesson " + (L.lesson + 1)) + ", drill " + (L.i + 1) + " of " + L.drills.length + ". " + (L.phase === "sneak" ? (L.need - L.done) + " steps to go, " + suspWord(L.susp) + "." : ""))];
   if (L.phase === "sneak") {
-    if (k === "up") { var ev = stepCore(G, L); if (L.susp >= 100) return ev.concat(drillDone(G, L, 0, "They would have caught you!")); if (L.done >= L.need) return ev.concat(snd("arrive", 0, 0.6), drillDone(G, L, 1 - L.susp / 100)); return ev.concat(maybeCreak(L)); }
-    if (k === "left" || k === "right") { var e3 = sideKey(L, k); return L.susp >= 100 ? e3.concat(drillDone(G, L, 0, "They would have caught you!")) : e3; }
+    if (k === "up") { var ev = stepCore(G, L); easySusp(L); if (L.susp >= 100) return ev.concat(drillDone(G, L, 0, "They would have caught you!")); if (L.done >= L.need) return ev.concat(snd("arrive", 0, 0.6), drillDone(G, L, 1 - L.susp / 100)); return ev.concat(maybeCreak(L)); }
+    if (k === "left" || k === "right") { var e3 = sideKey(L, k); easySusp(L); return L.susp >= 100 ? e3.concat(drillDone(G, L, 0, "They would have caught you!")) : e3; }
     return [];
   }
   if (L.phase === "strike") { var e4 = strikeKey(L.strike, k); return L.strike.done ? e4.concat(drillDone(G, L, L.strike.q)) : e4; }
@@ -577,12 +580,22 @@ function quizRound(G) {
 }
 function quizView(G, b) {
   var x = G.quiz, from = x.exam ? "The exam" : "Lesson " + (x.lesson + 1);
-  return { id: "quiz", title: from + ": question " + (x.round + 1) + " of " + x.items.length, lines: [x.last, x.cur.kind === "tease" ? examinerName(G) + " says: " + x.cur.t : examinerName(G) + " asks: " + x.cur.t, x.cur.kind === "tease" ? "Choose the best comeback." : "Choose yes or no."].filter(Boolean),
+  return { id: x.cur.again ? "quizagain" : "quiz", title: from + ": question " + (x.round + 1) + " of " + x.items.length, lines: [x.last, x.cur.kind === "tease" ? examinerName(G) + " says: " + x.cur.t : examinerName(G) + " asks: " + x.cur.t, x.cur.kind === "tease" ? "Choose the best comeback." : "Choose yes or no."].filter(Boolean),
     items: x.cur.opts.map(function (o, i) { return b((i + 1) + ". " + o[1], "quizpick:" + i, String(i + 1)); }).concat([b("Leave", "lessons")]), back: "lessons" };
 }
 function quizPick(G, i) {
   var x = G.quiz, o = x.cur.opts[i], who = examiner(G); if (!o) return [];
   var ev = [{ hush: true }];
+  // Easy: a wrong answer is never the end. You hear why, that answer goes away, and you choose again.
+  if (easy(G)) {
+    var tz = x.cur.kind === "tease", wrong = tz ? o[0] === "bad" : (o[0] === "yes") !== x.cur.r.ok;
+    if (wrong) {
+      x.cur.opts.splice(i, 1); x.cur.again = true; G.pv++;
+      x.last = (tz ? "Never just say no. That's the weakest comeback of all." : "Not quite. " + x.cur.r.why) + " Choose again.";
+      return ev.concat(snd("shrug"), say(x.last, who));
+    }
+    if (x.cur.again || o[0] === "ok") x.good += 0.7 - (o[0] === "ok" ? 0 : 1);
+  }
   if (x.cur.kind === "tease") {
     ev.push(say(o[1], G.P.as));
     if (o[0] === "good") { x.good++; x.last = "Yes! You turned it right around."; ev.push(snd("crowd_ooh"), say(rng.pick(["Yes! You turned it right around.", "Ooh, that's the one. Right back at them."]), who)); }

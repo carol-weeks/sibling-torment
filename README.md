@@ -18,6 +18,8 @@ Public License, version 3 or later (see LICENSE).
 - **Easy** is how the game starts. Every one of the 2000 missions stays short and gentle, with
   lots of time. In every room, the first button says **Next step** (press N) and does the next
   thing your mission needs. No lessons are needed first.
+- **Lessons on Easy** are gentle too. Every lesson you finish is passed, later drills are hardly
+  faster, and if an answer is not right, you hear why and choose again. Mom's exam works the same.
 - **For players who watch the screen**, the picture says in large words what to do at that
   moment, such as "step now" or "freeze", with an arrow for the left and right keys.
 - For more of a challenge, choose Normal or Hard in Settings. The license rules below are for those.
