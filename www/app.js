@@ -22,7 +22,7 @@ const host = (() => {
 const WINDOWS = host.platform === "windows", ANDROID = host.platform === "android", TEST = !!host.test;
 let stored = null, firstRun = true;
 try { stored = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem("tormentt")); firstRun = !stored; } catch (e) { stored = null; }
-const plat = { name: host.platform, piper: WINDOWS, canQuit: WINDOWS, phoneVoices: [] };
+const plat = { name: host.platform, voiceChoice: true, piper: WINDOWS, canQuit: WINDOWS, phoneVoices: [] };
 const G = TM.newGame(stored, plat), S = G.S;
 if (firstRun) S.speech = !host.screenReader();
 if (TEST) { S.sounds = false; S.ambience = false; S.speech = false; S.music = false; }
@@ -67,10 +67,22 @@ function say(text, urgent, force) {
   else if (window.speechSynthesis && !TEST) { if (urgent) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = S.rate; u.lang = "en-US"; speechSynthesis.speak(u); }
 }
 function hush() { if (ANDROID && window.AppNative.stop) window.AppNative.stop(); else if (window.speechSynthesis) speechSynthesis.cancel(); }
+let alt2 = false;
 const booth = (() => {
   const queue = []; let playing = false, token = 0, cur = null, curItem = null; const cache = new Map();
   const role = id => TM.ROLES.find(r => r.id === id) || TM.ROLES[0];
-  const usePiper = () => WINDOWS && S.piper;
+  const kind = () => S.voiceKind === "reader" ? "reader" : S.voiceKind === "piper" && WINDOWS ? "piper" : "system";
+  const usePiper = () => kind() === "piper";
+  // How long a line may take, at most. Nothing waits longer, so a voice that never says it finished cannot stop the game.
+  const limit = (text, rate) => (2 + String(text).split(/\s+/).length * 0.5 / (rate || 1)) * 1000 + 4000;
+  const wait = (p, ms) => new Promise(res => { let fin = false; const id = setTimeout(() => { if (!fin) { fin = true; res("late"); } }, ms); p.then(v => { if (!fin) { fin = true; clearTimeout(id); res(v); } }, () => { if (!fin) { fin = true; clearTimeout(id); res("failed"); } }); });
+  // Your screen reader says it: the words go into a live region that NVDA, JAWS, Narrator and TalkBack read at once.
+  function reader(text, who) {
+    return new Promise(res => {
+      const box = $("announce"); alt2 = !alt2; box.textContent = text + (alt2 ? "" : " ");
+      setTimeout(res, TEST ? 15 : 600 + String(text).split(/\s+/).length * 60000 / (175 * 1.3 * S.voiceRate * role(who).rate));
+    });
+  }
   function synth(text, who) {
     const key = S.voices[who] + "|" + S.voiceRate + "|" + text;
     if (cache.has(key)) return cache.get(key);
@@ -91,14 +103,18 @@ const booth = (() => {
   async function pump() {
     if (playing) return; playing = true; const my = token;
     while (queue.length && my === token) {
-      const item = queue.shift(); curItem = item; status(item.text);
-      if (usePiper() && !TEST) {
-        if (queue[0]) synth(queue[0].text, queue[0].who).catch(() => {});
-        try {
-          const b = await synth(item.text, item.who); if (my !== token) break;
-          await new Promise(res => { cur = playBuf(b, Math.min(1.2, S.volume / 75), 0); if (!cur) return res(); cur.onended = res; });
-        } catch (e) { await system(item.text, item.who); }
-      } else await system(item.text, item.who);
+      const item = queue.shift(), lim = limit(item.text, S.voiceRate * role(item.who).rate); curItem = item;
+      if (kind() !== "reader") status(item.text);
+      try {
+        if (usePiper() && !TEST) {
+          if (queue[0]) synth(queue[0].text, queue[0].who).catch(() => {});
+          const b = await wait(synth(item.text, item.who), 6000); if (my !== token) break;
+          if (b && b !== "late" && b !== "failed") await wait(new Promise(res => { cur = playBuf(b, Math.min(1.2, S.volume / 75), 0); if (!cur) return res(); cur.onended = res; }), lim);
+          else await wait(system(item.text, item.who), lim);
+        } else if (kind() === "reader") await wait(reader(item.text, item.who), lim);
+        else await wait(system(item.text, item.who), lim);
+      } catch (e) { console.log("voice: " + e); }
+      if (cur) { try { cur.stop(); } catch (e) { /* done */ } cur = null; }
     }
     cur = null; playing = false;
   }
@@ -169,7 +185,8 @@ function render() {
   if (!v.live && timer) { clearInterval(timer); timer = 0; if (ANDROID && window.AppNative.keepAwake) window.AppNative.keepAwake(false); }
 }
 function draw() { if (!canvas || performance.now() - drawn < 30) return; drawn = performance.now(); const sc = TM.view(G).scene; if (sc) TDR.scene(TDR.canvasPen(canvas.getContext("2d")), sc, canvas.width, canvas.height, S.contrast); }
-function tick() { const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000); lastT = now; run(TM.tick(G, dt, booth.busy())); }
+// An error must never stop the game: it goes to the log, and the game goes on.
+function tick() { const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000); lastT = now; try { run(TM.tick(G, dt, booth.busy())); } catch (e) { console.log("game tick: " + (e && e.stack || e)); } }
 
 // ---- Keys -----------------------------------------------------------------------------------------------------------------------
 const NAMES = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", " ": "space", Escape: "escape", F1: "f1", F2: "f2", F3: "f3", F4: "f4" };

@@ -100,7 +100,8 @@ torment each other.
 Alice, Amy, Samuel, Mom, Grandma Rose, Uncle Rex, the robots, the talking elevator and Wiggins
 the butler, who tells the story, each have their own voice. On Linux and Windows they are Piper
 AI voices, which run on your own computer; each is downloaded the first time (about 60 MB). On
-Android they are your phone's voices, each with its own pitch. Every one of the 138 sounds is
+Android they are your phone's voices, each with its own pitch. In Settings you can choose your screen reader's
+voice instead (Linda on Sona, NVDA, JAWS, Narrator, TalkBack), or the computer's own voice. Every one of the 138 sounds is
 made by the game and kept uncompressed, as 24-bit, 48,000 Hz stereo WAV.
 
 ## Keys

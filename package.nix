@@ -5,7 +5,7 @@
 
 stdenv.mkDerivation {
   pname = "sibling-torment";
-  version = "2.0.0";
+  version = "2.0.1";
   src = lib.cleanSource ./.;
   nativeBuildInputs = [ wrapGAppsHook3 gobject-introspection ];
   buildInputs = [ gjs gtk3 at-spi2-core libsoup_3 glib-networking gsettings-desktop-schemas
