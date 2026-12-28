@@ -420,7 +420,20 @@ async function selfTest(w) {
   const calls = parseInt(GLib.getenv("BP_SELFTEST_CALLS") || "0", 10);
   const fast = () => { if (!calls) w.booth.stop(); };
   press(/Make a new player/); w.entries.name.set_text("Test Kid"); press(/Start playing/); must(G.P && G.P.name === "Test Kid", "player made"); await shot("l1-home");
-  press(/Play level 1/); must(w.view.id === "room", "in a room"); await shot("l2-room");
+  // No tormenting without a license: lesson 1 through the window, then (with the other lessons marked passed) Mom's exam.
+  must(!w.widgets.some(x => x instanceof Gtk.Button && /^1\. Play level/.test(x.get_label())), "levels are locked before the license");
+  press(/^1\. Earn your Tormenting License/); must(w.view.live, "lesson 1 is live"); await pause(300); await shot("l1b-lesson");
+  const live = async () => { let last = 0; for (let i = 0; i < 60000 && G.live; i++) { const L = G.live, s = L.strike; fast();
+      if (L.phase === "sneak") { if (L.creak) w.run(TM.key(G, L.creak < 0 ? "right" : "left")); else if (((L.mode === "ears" && L.cover && L.coverEnd - L.t > 0.15) || (L.mode === "eyes" && !L.look && L.lookAt - L.t > 0.2)) && L.t - last > 0.3) { last = L.t; w.run(TM.key(G, "up")); } }
+      if (s && !s.done && L.phase === "strike") { if (s.style === "timing" && s.t - s.wait >= s.T) w.run(TM.key(G, "space")); if (s.style === "tap" && s.go) w.run(TM.key(G, "space")); if (s.style === "aim" && s.cue && s.t - s.cue.at > 0.1) w.run(TM.key(G, s.cue.dir < 0 ? "left" : s.cue.dir > 0 ? "right" : "up")); if (s.style === "hold") { if (!s.holding) w.run(TM.key(G, "space")); else if (s.t - s.h0 >= s.fill) w.run(TM.key(G, "spaceUp")); } }
+      await pause(12); } for (let i = 0; i < 3000 && G.live; i++) { fast(); await pause(20); } };
+  await live(); must(w.view.id === "lessondone" && G.P.lessons.twins[0] >= 0.6, "passed lesson 1: " + w.view.id);
+  for (let i = 0; i < 40; i++) G.P.lessons.twins[i] = 1;
+  w.act("lessons"); press(/^9\. The Tormenting Sibling Exam/); await live();
+  for (let r = 0; r < 12 && w.view.id === "quiz"; r++) { const c = G.quiz.cur, k = c.kind === "tease" ? c.opts.findIndex(o => o[0] === "good") : (c.r.ok ? 0 : 1); press(new RegExp("^" + (k + 1) + "\\. ")); fast(); if (calls) for (let i = 0; i < 600 && w.booth.busy(); i++) await pause(50); }
+  must(G.P.license.twins, "passed the exam: " + w.view.title); await shot("l1c-license");
+  press(/^Home: start tormenting/);
+  press(/^1\. Play level 1/); must(w.view.id === "room", "in a room"); await shot("l2-room");
   if (calls) for (let i = 0; i < 2400 && w.booth.spoken < calls; i++) await pause(50);
   fast();
   for (const r of TMD.ROOMS) for (let i = 0; i < r.spots.length; i++) if (r.spots[i].items.indexOf("feather") >= 0 && !(G.P.bag.feather > 0)) { w.act("go:" + r.id); w.act("search:" + i); }
@@ -451,11 +464,8 @@ async function selfTest(w) {
   for (let i = 0; i < 6 && w.view.id === "tease"; i++) { const k = G.tease.cur.opts.findIndex(o => o[0] === "good"); press(new RegExp("^" + (k + 1) + "\\. ")); fast(); }
   must(G.P.stats.teases === 1, "won a tease-off");
   w.act("holiday", "halloween"); w.act("go:porch"); await shot("l7-halloween");
-  // A lesson with Grandma Rose, through the window's buttons, and the Media Center.
-  w.act("home"); press(/^9\. Lessons with Grandma Rose/); press(/^4\. Quick fingers/); must(w.view.live, "a live lesson"); await pause(300); await shot("l8-lesson");
-  for (let i = 0; i < 4000 && G.live; i++) { const L = G.live; fast(); if (L.strike && L.phase === "strike" && L.strike.go) w.run(TM.key(G, "space")); await pause(12); }
-  for (let i = 0; i < 300 && w.view.id !== "lessondone"; i++) { fast(); await pause(20); }
-  must(w.view.id === "lessondone" && G.P.lessons.twins[3] >= 0.6, "passed a lesson: " + w.view.id);
+  // The lessons pages: units of five.
+  w.act("home"); press(/^9\. Lessons with Grandma Rose/); press(/^3\. Quick fingers/); must(w.view.id === "unit" && w.widgets.length === 6, "a unit page"); await shot("l8-unit");
   w.act("home"); press(/^0\. The Media Center/); press(/^1\. The jukebox/); press(/Halloween tune/); await shot("l9-media"); fast();
   for (const a of ["home", "chapters", "chapter:0", "daily", "bag", "family", "help", "settings", "home"]) w.act(a);
   must(GLib.file_test(SAVE, GLib.FileTest.EXISTS), "saved");

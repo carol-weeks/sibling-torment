@@ -113,10 +113,31 @@ function playLevel(n) {
   must(G.page.id === "complete", "level " + n + " (" + g.type + ") was finished, page " + G.page.id);
   if (G.page.id !== "complete") { run(TM.act(G, "leave")); run(TM.act(G, "giveup")); }
 }
+// The Tormenting License: 40 lessons in order, then Mom's exam, played by a careful player.
+function quizAll() { for (let r = 0; r < 12 && G.page.id === "quiz"; r++) { const c = G.quiz.cur; run(TM.act(G, "quizpick:" + (c.kind === "tease" ? c.opts.findIndex(o => o[0] === "good") : (c.r.ok ? 0 : 1)))); } }
+function takeLesson(act) {
+  run(TM.act(G, act));
+  if (G.live) playLive();
+  if (G.page.id === "quiz") quizAll();
+}
+function license(side) {
+  run(TM.act(G, "home")); run(TM.act(G, "play:1")); must(!G.P.lv && G.page.id === "home", side + ": no levels without a license");
+  must(TM.act(G, "lesson:5").some(e => e.sound === "buzzer"), side + ": lessons open in order");
+  for (let i = 0; i < 40; i++) {
+    takeLesson("lesson:" + i);
+    must(G.page.id === "lessondone", side + " lesson " + (i + 1) + " ended: " + G.page.id);
+    must((G.P.lessons[side] || {})[i] >= 0.6, side + " lesson " + (i + 1) + " passed: " + (G.P.lessons[side] || {})[i]);
+  }
+  run(TM.act(G, "unit:7")); must(TM.view(G).items.length === 6, "a unit has five lessons");
+  takeLesson("exam"); must(G.page.id === "lessondone" && G.P.license[side], side + ": passed the exam: " + TM.view(G).title);
+  const sc = Object.values(G.P.lessons[side]);
+  console.log(side + ": 40 lessons passed, lowest " + Math.round(Math.min(...sc) * 100) + ", exam: " + TM.view(G).lines[0]);
+}
+license("twins");
 // Every level, switching who plays every fifteen levels.
 const order = ["alice", "samual", "amy"];
 for (let n = 1; n <= TM.LEVELS; n++) {
-  if ((n - 1) % 15 === 0) { run(TM.act(G, "as", order[((n - 1) / 15) % 3])); }
+  if ((n - 1) % 15 === 0) { run(TM.act(G, "as", order[((n - 1) / 15) % 3])); if (G.P.as === "samual" && !G.P.license.samual) license("samual"); }
   if (n === 40) { run(TM.act(G, "holiday", "christmas")); }
   if (n % 25 === 0) day = "2026-12-" + (27 + n / 25 > 31 ? 31 : 27 + n / 25);
   playLevel(n);
@@ -145,21 +166,12 @@ must(missing.size === 0, "every sound exists: missing " + [...missing].join(", "
 const roles = new Set(D.ROLES.map(r => r.id).concat(["help"]));
 must(allEv.every(e => !e.say || roles.has(e.who)), "every line has a voice: " + (allEv.find(e => e.say && !roles.has(e.who)) || {}).who);
 
-// Lessons: all nine on each side, played by a careful player.
-for (const as of ["amy", "samual"]) {
-  run(TM.act(G, "as", as)); run(TM.act(G, "home"));
-  const side = as === "samual" ? "samual" : "twins", before = G.P.points;
-  for (let i = 0; i < 9; i++) {
-    run(TM.act(G, "lessons")); must(G.page.id === "lessons", "lessons page");
-    run(TM.act(G, "lesson:" + i));
-    if (G.page.id === "quiz") { for (let r = 0; r < 3 && G.page.id === "quiz"; r++) run(TM.act(G, "quizpick:" + G.quiz.cur.opts.findIndex(o => o[0] === "good"))); }
-    else { must(G.page.id === "lesson" && TM.view(G).live, "lesson " + i + " is live"); playLive(); }
-    must(G.page.id === "lessondone", side + " lesson " + i + " ended: " + G.page.id);
-    must((G.P.lessons[side] || {})[i] >= 0.6, side + " lesson " + i + " passed: " + (G.P.lessons[side] || {})[i]);
-  }
-  must(G.P.points >= before + 900, side + ": 100 points for each lesson");
-  console.log(side + " lessons: " + Object.values(G.P.lessons[side]).map(x => Math.round(x * 100)).join(", "));
-}
+// The Prank Rules: wrong answers fail a rules lesson.
+run(TM.act(G, "as", "amy")); run(TM.act(G, "lesson:35"));
+for (let r = 0; r < 6 && G.page.id === "quiz"; r++) run(TM.act(G, "quizpick:" + (G.quiz.cur.r.ok ? 1 : 0)));
+console.log("All the rules answered wrong: " + TM.view(G).lines[0]);
+must(/need 60/.test(TM.view(G).lines[0]), "wrong answers fail the rules lesson");
+must(D.RULES.some(r => /cane/.test(r.q) && !r.ok) && D.RULES.some(r => /blind/.test(r.q) && !r.ok), "the rules protect Samual's cane, and forbid teasing him for being blind");
 // A sloppy sneak fails the first lesson.
 run(TM.act(G, "as", "alice")); run(TM.act(G, "lesson:0")); playLive(true);
 console.log("A sloppy first lesson: " + TM.view(G).lines[0]);

@@ -47,16 +47,30 @@ means a squeaky floorboard: step around it. Then do the prank: each tool has its
 tapping, aiming or holding. Get caught, and you can talk your way out with a tease-off: they
 tease you, and you pick the comeback. The best comebacks turn the tease right around.
 
-## Lessons
+## Lessons, the exam and the Tormenting License
+
+Nobody may torment anybody without a Tormenting License. Each side earns its own:
 
 - The twins learn from Grandma Rose, the greatest prankster of her day, in the Twins' Secret
   Clubhouse. A sign on the door says No Brothers Allowed, in print and in braille.
 - Samual learns from Uncle Rex, Mom's big brother, who has pranked her for thirty years, in the
   Big Brother Academy in the basement.
-- Nine lessons each: sneaking (past Samual's sharp ears, or past the twins' eyes), squeaky
-  floorboards, timing, quick fingers, aiming by ear, steady hands, lab work, the perfect
-  comeback, and a final exam. Every drill is played for real, with no one to catch you. Pass
-  with 60 or more; the first pass gives 100 points and a gift for your bag.
+- Forty lessons each, in eight units of five, every one a little harder: sneaking (past Samual's
+  sharp ears, or past the twins' eyes), timing, quick fingers, aiming by ear, steady hands, lab
+  work, comebacks, and the Prank Rules. Every drill is played for real, with no one to catch
+  you. A lesson opens when you pass the one before it, with 60 or more; the first pass gives
+  100 points and a gift for your bag.
+- The Prank Rules: a good prank is safe and never cruel. It washes off, peels off or is just
+  silly. Nobody touches a cane, glasses, medicine or anything someone needs to be safe; nobody
+  moves furniture into Samual's path; no pranks on the stairs or near the eyes; nothing that
+  is not food goes into food or drinks; no faking an emergency; no loud noises at someone's
+  ears; no teasing about who someone is; and when someone really says stop, you stop. Your
+  teacher describes a prank, and you say whether it is okay.
+- After all forty, Mom gives the Tormenting Sibling Exam: a sneak, every kind of prank, the
+  lab, comebacks and the Prank Rules. Pass it with 70 or more, and Mom hands over the official
+  Tormenting License. Then the 150 levels and free play are open, and anything in your bag is
+  fair game, as long as it is safe and not cruel.
+- Players who had already played levels before version 1.2.0 keep their access.
 - Choose Lessons (key 9) on the home page, or walk to the room.
 
 ## The Media Center

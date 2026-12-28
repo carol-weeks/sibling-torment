@@ -326,31 +326,113 @@ var TEACHERS = {
     pass: ["Ha! That's my nephew!", "Beautiful. Your mother will be so annoyed.", "Excellent work, kid."],
     fail: ["Whoa, whoa. Again.", "Not bad, but your sisters would have spotted that.", "Hmm. Let's run that one more time."] }
 };
-var LESSONS = {
-  twins: [
-    { name: "Sneaking past big ears", say: "Your brother hears everything, dears. So we hide our footsteps inside his noise. I'll play a recording of his snoring. Move while he snores, and freeze in the quiet.", drills: [{ t: "sneak", mode: "ears", steps: 5 }] },
-    { name: "Squeaky floorboards", say: "This old house creaks. When you hear a little creak on one side, there's a squeaky board ahead. Step around it the other way. A creak on the left, step right.", drills: [{ t: "sneak", mode: "ears", steps: 6, creaks: 0.6 }] },
-    { name: "Perfect timing", say: "Cold water, whoopee cushions, rubber spiders: it's all timing. Listen to the tone rise, and press Space right at the top, at the ding.", drills: [{ t: "strike", style: "timing" }, { t: "strike", style: "timing" }, { t: "strike", style: "timing" }] },
-    { name: "Quick fingers", say: "Feathers and glitter need quick fingers. When you hear go, tap Space as fast as you can until the bell.", drills: [{ t: "strike", style: "tap" }, { t: "strike", style: "tap" }] },
-    { name: "Aiming by ear", say: "Makeup and food coloring go exactly where they belong. Listen for each beep, and press its arrow: left, right, or Up for the high one in the middle.", drills: [{ t: "strike", style: "aim" }, { t: "strike", style: "aim" }] },
-    { name: "Steady hands", say: "Whipped cream and shaving cream take steady hands. Hold Space down, and let go right at the ding. Not too early, and never too late.", drills: [{ t: "strike", style: "hold" }, { t: "strike", style: "hold" }, { t: "strike", style: "hold" }] },
-    { name: "Lab safety", say: "Goggles on, girls. Every lab creation takes three steps: measure, stir and heat. Let's practice with water. Nothing explodes. Probably.", drills: [{ t: "strike", style: "hold", name: "Measure" }, { t: "strike", style: "aim", lr: true, name: "Stir" }, { t: "strike", style: "timing", name: "Heat" }] },
-    { name: "The perfect comeback", say: "When your brother teases you, never just say no. Take what he said, and turn it right back around on him. I'll pretend to be Samual. Ahem.", quiz: "atTwin" },
-    { name: "The final exam", say: "Your final exam, my darlings. Sneak up on my recording of Samual, mind the floorboards, then do two pranks perfectly. Make your grandmother proud.", drills: [{ t: "sneak", mode: "ears", steps: 7, creaks: 0.4 }, { t: "strike", style: "hold" }, { t: "strike", style: "aim" }] }
-  ],
-  samual: [
-    { name: "Sneaking on sisters who can see", say: "Your sisters have sharp eyes, but you have sharp ears, and that's better. Listen. When you hear a chair creak and one of them goes hm, she's looking around. Freeze. When she goes back to giggling, move.", drills: [{ t: "sneak", mode: "eyes", steps: 5 }] },
-    { name: "Squeaky floorboards", say: "The floors in this house snitch on you. A little creak on one side means a squeaky board ahead. Step around it the other way. Creak on the left, step right.", drills: [{ t: "sneak", mode: "eyes", steps: 6, creaks: 0.6 }] },
-    { name: "Perfect timing", say: "The whoopee cushion is an art, Samual. It's all timing. Listen to the tone rise, and press Space right at the top, at the ding.", drills: [{ t: "strike", style: "timing" }, { t: "strike", style: "timing" }, { t: "strike", style: "timing" }] },
-    { name: "Quick fingers", say: "Wind-up mice need winding. Fast. When you hear go, tap Space as fast as you can until the bell.", drills: [{ t: "strike", style: "tap" }, { t: "strike", style: "tap" }] },
-    { name: "Aiming by ear", say: "You'll be doing this by ear, which is how the pros do it anyway. Each beep, press its arrow: left, right, or Up for the high one in the middle.", drills: [{ t: "strike", style: "aim" }, { t: "strike", style: "aim" }] },
-    { name: "Steady hands", say: "Shaving cream in the slippers. Classic. I did it to your mother in nineteen ninety-eight. Hold Space down, and let go right at the ding.", drills: [{ t: "strike", style: "hold" }, { t: "strike", style: "hold" }, { t: "strike", style: "hold" }] },
-    { name: "Lab work", say: "Every great creation takes three steps: measure, stir and heat. Let's practice with plain water first.", drills: [{ t: "strike", style: "hold", name: "Measure" }, { t: "strike", style: "aim", lr: true, name: "Stir" }, { t: "strike", style: "timing", name: "Heat" }] },
-    { name: "The perfect comeback", say: "Your sisters will tease you, two against one. Never just deny it. Take what they said, and flip it right back. I'll be your sister. Ahem.", quiz: "atSam" },
-    { name: "The final exam", say: "Final exam, kid. Sneak up on my recording of your sisters, mind the floorboards, then pull off two pranks perfectly. Make your uncle proud.", drills: [{ t: "sneak", mode: "eyes", steps: 7, creaks: 0.4 }, { t: "strike", style: "timing" }, { t: "strike", style: "hold" }] }
-  ]
+// The units: eight of five lessons, 40 in all, for each side. Each lesson gets a little harder.
+// Drills: sneak (mode, steps, creaks), strike (style, speed), lab (the three lab steps), quiz (teases or rules).
+var UNITS = [
+  { key: "sneak", name: "Sneaking",
+    say: { twins: "Your brother hears everything, dears. So we hide our footsteps inside his noise. Move while he snores, and freeze in the quiet.",
+      samual: "Your sisters have sharp eyes, but you have sharp ears, and that's better. When you hear a chair creak and one of them goes hm, she's looking around. Freeze. When she goes back to giggling, move." },
+    lessons: [["first steps", "Four steps. Nice and easy.", { steps: 4 }], ["longer sneaks", "Six steps this time.", { steps: 6 }],
+      ["squeaky floorboards", "This old house creaks. A little creak on one side means a squeaky board ahead: step around it the other way.", { steps: 6, creaks: 0.5 }],
+      ["a creaky old house", "More squeaky boards. Listen for which side.", { steps: 7, creaks: 0.6 }], ["sneaking fast", "Eight steps, and the noise comes and goes faster.", { steps: 8, creaks: 0.4, speed: 1.25 }]] },
+  { key: "timing", name: "Timing", style: "timing",
+    say: { twins: "Cold water, whoopee cushions, rubber spiders: it's all timing. Press Space right at the top of the tone, at the ding.", samual: "The whoopee cushion is an art, Samual. It's all timing. Press Space right at the top of the tone, at the ding." },
+    lessons: [["the rising tone", "Three tones.", { n: 3 }], ["a little faster", "The tone rises a bit faster now.", { n: 3, speed: 1.15 }], ["five in a row", "Five in a row. Stay sharp.", { n: 5, speed: 1.1 }],
+      ["fast tones", "Fast ones now.", { n: 4, speed: 1.3 }], ["the whoopee master", "The fastest tones of all. A true whoopee master.", { n: 4, speed: 1.45 }]] },
+  { key: "tap", name: "Quick fingers", style: "tap",
+    say: { twins: "Feathers and glitter need quick fingers. When you hear go, tap Space as fast as you can until the bell.", samual: "Wind-up mice need winding. Fast. When you hear go, tap Space as fast as you can until the bell." },
+    lessons: [["first taps", "Two rounds.", { n: 2 }], ["faster fingers", "You need more taps now.", { n: 2, speed: 1.15 }], ["three rounds", "Three rounds in a row.", { n: 3, speed: 1.15 }],
+      ["lightning fingers", "Lots of taps, very fast.", { n: 2, speed: 1.3 }], ["the tickle champion", "The tickle champion's test.", { n: 3, speed: 1.4 }]] },
+  { key: "aim", name: "Aiming by ear", style: "aim",
+    say: { twins: "Makeup and food coloring go exactly where they belong. Press the arrow for each beep: left, right, or Up for the high one in the middle.", samual: "You'll do this by ear, which is how the pros do it anyway. Press the arrow for each beep: left, right, or Up for the high one in the middle." },
+    lessons: [["three beeps", "Three beeps a round.", { n: 2, len: 3 }], ["four beeps", "Four beeps now.", { n: 2, len: 4 }], ["five beeps", "Five beeps.", { n: 2, len: 5, speed: 1.1 }],
+      ["quick beeps", "Six beeps, and quicker.", { n: 2, len: 6, speed: 1.2 }], ["the makeup artist", "Seven quick beeps. A true artist.", { n: 2, len: 7, speed: 1.3 }]] },
+  { key: "hold", name: "Steady hands", style: "hold",
+    say: { twins: "Whipped cream and shaving cream take steady hands. Hold Space down, and let go right at the ding.", samual: "Shaving cream in the slippers. Classic. I did it to your mother in nineteen ninety-eight. Hold Space down, and let go right at the ding." },
+    lessons: [["the first squirt", "Three holds.", { n: 3 }], ["steadier", "A little quicker.", { n: 3, speed: 1.15 }], ["five holds", "Five in a row.", { n: 5, speed: 1.1 }],
+      ["quick holds", "Quicker still.", { n: 4, speed: 1.3 }], ["the shaving cream master", "The master's test.", { n: 4, speed: 1.45 }]] },
+  { key: "lab", name: "Lab work",
+    say: { twins: "Goggles on, girls. Every lab creation takes three steps: measure, stir and heat. We practice with plain water. Nothing explodes. Probably.", samual: "Every great creation takes three steps: measure, stir and heat. We practice with plain water first." },
+    lessons: [["measure, stir, heat", "One whole creation.", { n: 1 }], ["a faster mix", "A little faster.", { n: 1, speed: 1.15 }], ["two batches", "Two creations in a row.", { n: 2, speed: 1.1 }],
+      ["a rush order", "Fast, please.", { n: 2, speed: 1.3 }], ["the mad scientist", "The mad scientist's test.", { n: 2, speed: 1.45 }]] },
+  { key: "tease", name: "Comebacks",
+    say: { twins: "When your brother teases you, never just say no. Take what he said, and turn it right back around on him. I'll pretend to be Samual. Ahem.", samual: "Your sisters will tease you, two against one. Never just deny it. Take what they said, and flip it right back. I'll be your sister. Ahem." },
+    lessons: [["the first comeback", "Three teases.", { from: 0 }], ["turn it around", "Three more.", { from: 3 }], ["quick wit", "Three more.", { from: 6 }], ["the snappy reply", "Three more.", { from: 9 }], ["the comeback king", "The hardest three.", { from: 11 }]] },
+  { key: "rules", name: "The Prank Rules",
+    say: { twins: "Now the most important lessons of all, my darlings. A good prank is safe and never cruel. Everybody laughs at the end, even your brother. I'll describe a prank. You tell me: is it okay, or not?",
+      samual: "Now listen up, kid, because this matters most. A good prank is safe and never cruel. Everybody laughs at the end, even your sisters. I'll describe a prank. You tell me: okay, or not okay?" },
+    lessons: [["safe and silly", "Five pranks to judge.", { rules: 0 }], ["never cruel", "Five more.", { rules: 5 }], ["things people need", "Five more.", { rules: 10 }], ["when to stop", "Five more.", { rules: 15 }],
+      ["ready for the exam", "Now put it all together: a sneak, two pranks, and five rules.", { steps: 7, creaks: 0.4, mixed: true, rules: 20 }]] }
+];
+// The Prank Rules. ok: true if it's a safe, fun prank. side: only asked of that side.
+var RULES = [
+  { q: "Filling your sleeping brother's hand with whipped cream, then tickling his nose with a feather.", ok: true, why: "Safe and silly. It's messy, it washes off, and everyone laughs.", side: "twins" },
+  { q: "Filling your sister's slippers with whipped cream.", ok: true, why: "Safe and silly. It washes right off.", side: "samual" },
+  { q: "Sticking notes on someone's back that say I love my sister.", ok: true, why: "Harmless. Paper peels right off." },
+  { q: "Putting a whoopee cushion on someone's chair.", ok: true, why: "A classic. Nobody gets hurt, and it's very, very funny." },
+  { q: "Pulling a chair away just as someone sits down.", ok: false, why: "Never. They can fall and really get hurt. A whoopee cushion is the safe way to do a chair prank." },
+  { q: "Dropping a few ice cubes down someone's back.", ok: true, why: "Cold, surprising and harmless." },
+  { q: "Teasing someone about how they look.", ok: false, why: "That's cruel, not funny. Tease about silly things, like snoring or bad singing, never about who someone is." },
+  { q: "Making fun of Samual for being blind.", ok: false, why: "Never. That's cruel. Being blind is part of who he is, and his ears and his cane make him the hardest one in the house to prank anyway." , side: "twins" },
+  { q: "Making fun of your sisters for being twins.", ok: false, why: "Not okay. Tease about silly things they do, never about who they are.", side: "samual" },
+  { q: "Turning someone's milk blue with food coloring.", ok: true, why: "Food coloring is food. It's safe, and blue milk is hilarious." },
+  { q: "Hiding Samual's white cane.", ok: false, why: "Never. His cane is how he gets around safely. Never touch anything someone needs to be safe: a cane, glasses, hearing aids, a wheelchair or medicine.", side: "twins" },
+  { q: "Hiding your sister's inhaler or her glasses.", ok: false, why: "Never. Nobody touches the things someone needs to be safe or healthy: glasses, medicine, an inhaler, a cane.", side: "samual" },
+  { q: "Moving the furniture into Samual's path while he walks.", ok: false, why: "Never. Samual knows where everything is, and moving things into his way can make him fall. Put things back where they belong.", side: "twins" },
+  { q: "Leaving toys on the stairs so someone trips.", ok: false, why: "Never. Falls on the stairs hurt. No pranks on the stairs, ever." },
+  { q: "Putting soap in someone's drink.", ok: false, why: "No. Never put anything that isn't food into food or drinks. Salt and food coloring are fine, because they are food." },
+  { q: "Swapping the sugar in someone's lemonade for salt.", ok: true, why: "Okay. Salt is food. One salty sip, a funny face, and that's it." },
+  { q: "Spraying shaving cream into someone's eyes.", ok: false, why: "Never. Nothing near the eyes, ever. Shaving cream goes in slippers, not faces." },
+  { q: "Shouting fire to scare someone.", ok: false, why: "Never fake an emergency. It's scary and dangerous, and nobody would trust a real warning." },
+  { q: "Blowing an air horn right in someone's ear.", ok: false, why: "No. Loud noises close to the ears can hurt hearing, and Samual depends on his ears. A kazoo from across the room is plenty." },
+  { q: "Putting googly eyes on everything in the fridge.", ok: true, why: "Perfect. Harmless, they peel off, and the fridge is watching." },
+  { q: "Pranking your sibling after they've said, for real, please stop.", ok: false, why: "When someone really says stop, you stop. Pranks are only fun when everyone is having fun." },
+  { q: "Pranking someone who is sick or sad.", ok: false, why: "Not okay. Wait until they feel better. Then cheer them up first, and prank them next week." },
+  { q: "Breaking someone's things for a prank.", ok: false, why: "No. A good prank washes off, peels off or cleans up. Nothing gets broken or ruined." },
+  { q: "Wind-up toy mice running around someone's feet.", ok: true, why: "Safe and squeaky. Toys can't hurt anyone." },
+  { q: "Locking someone in a room.", ok: false, why: "Never. Nobody gets trapped. Ever." },
+  { q: "Putting something someone is allergic to in their food.", ok: false, why: "Never, ever. Allergies can make people very sick." },
+  { q: "Making a video of a prank to embarrass someone in front of the whole school.", ok: false, why: "Not okay. Pranks stay in the family, and everybody laughs together." },
+  { q: "Messing with Samual's screen reader or braille display.", ok: false, why: "No. Those are tools he needs to read and do his homework. Prank him, never his tools.", side: "twins" },
+  { q: "Unplugging your sister's laptop while she's writing her homework.", ok: false, why: "No. Ruining someone's work isn't a prank. Prank her, not her homework.", side: "samual" },
+  { q: "Filling someone's slippers with shaving cream.", ok: true, why: "Squishy and harmless. It washes right out." },
+  { q: "Stretching plastic wrap across a doorway at chest height, so nobody trips.", ok: true, why: "Okay. Funny and soft, and at chest height nobody can trip over it." },
+  { q: "Sprinkling glitter in someone's hair.", ok: true, why: "Safe. Very sparkly. Very annoying. It washes out, eventually." }
+];
+function rulesFor(side) { return RULES.filter(function (r) { return !r.side || r.side === side; }); }
+function buildLessons(side) {
+  var out = [];
+  UNITS.forEach(function (u, ui) {
+    u.lessons.forEach(function (l, li) {
+      var o = l[2], drills = [], name = u.name + " " + (li + 1) + ": " + l[0];
+      var sp = o.speed || 1;
+      var sneak = function () { return { t: "sneak", mode: side === "twins" ? "ears" : "eyes", steps: o.steps, creaks: o.creaks || 0, speed: sp }; };
+      if (u.key === "sneak") drills.push(sneak());
+      else if (u.style) for (var k = 0; k < o.n; k++) drills.push({ t: "strike", style: u.style, speed: sp, len: o.len });
+      else if (u.key === "lab") for (var j = 0; j < o.n; j++) drills.push({ t: "strike", style: "hold", name: "Measure", speed: sp }, { t: "strike", style: "aim", lr: true, name: "Stir", speed: sp }, { t: "strike", style: "timing", name: "Heat", speed: sp });
+      var les = { unit: ui, name: name, say: (li === 0 ? u.say[side] + " " : "") + l[1], drills: drills };
+      if (u.key === "tease") les.quiz = { teases: side === "twins" ? "atTwin" : "atSam", from: o.from, n: 3 };
+      if (u.key === "rules" && !o.mixed) les.quiz = { rules: o.rules, n: 5 };
+      if (o.mixed) { les.drills = [sneak(), { t: "strike", style: "timing", speed: 1.2 }, { t: "strike", style: "hold", speed: 1.2 }]; les.quiz = { rules: o.rules, n: 5, after: true }; }
+      out.push(les);
+    });
+  });
+  return out;
+}
+var LESSONS = { twins: buildLessons("twins"), samual: buildLessons("samual") };
+// The Tormenting Sibling Exam, given by Mom once all 40 lessons are passed.
+var EXAM = {
+  name: "The Tormenting Sibling Exam",
+  hello: { twins: "So. Grandma Rose says you've finished all forty lessons. Fine. If you two are going to torment your brother, you'll do it properly. Safely, and never cruelly. This is the Tormenting Sibling Exam. Pass it, and you get your official Tormenting License.",
+    samual: "So. Uncle Rex says you've finished all forty lessons. Of course he does. Fine. If you're going to torment your sisters, you'll do it properly. Safely, and never cruelly. This is the Tormenting Sibling Exam. Pass it, and you get your official Tormenting License." },
+  drills: [{ t: "sneak", steps: 8, creaks: 0.4, speed: 1.2 }, { t: "strike", style: "timing", speed: 1.25 }, { t: "strike", style: "tap", speed: 1.25 }, { t: "strike", style: "aim", len: 5, speed: 1.2 },
+    { t: "strike", style: "hold", speed: 1.25 }, { t: "strike", style: "hold", name: "Measure", speed: 1.2 }, { t: "strike", style: "aim", lr: true, name: "Stir", speed: 1.2 }, { t: "strike", style: "timing", name: "Heat", speed: 1.2 }],
+  quiz: { teases: 3, rules: 6 },
+  pass: { twins: "Well. I'm a little impressed. Here is your official Tormenting License, girls. Safe pranks only, nothing cruel, and you stop when someone really says stop. Now go. Your brother is somewhere in this house. And I didn't say that.",
+    samual: "Well. I'm a little impressed. Here is your official Tormenting License, Samual. Safe pranks only, nothing cruel, and you stop when someone really says stop. Now go. Your sisters are giggling upstairs. And I didn't say that." },
+  fail: "Not yet. You need seventy to pass. Practice with your teacher, and come back. I'm not handing out licenses to just anybody."
 };
-var LESSON_GIFTS = ["feather", "whipped", "water", "glitter", "makeup", "shaving", "coloring", "mice", "string"];
+var LESSON_GIFTS = ["feather", "whipped", "water", "glitter", "makeup", "shaving", "coloring", "mice", "string", "ice", "googly", "sticky", "kazoo", "whoopee", "spider", "powder"];
 
 // ---- The Media Center's sound library: every sound you need to know -----------------------------------------
 var SOUND_LIBRARY = [
@@ -481,13 +563,13 @@ var HELP = "Tormentt is a game about twin sisters, Alice and Amy, and their big 
   "When you find your target, choose Prank, and pick what to use. First you sneak up. Samual is blind and has amazing ears, so when you play a sister, step forward with the Up arrow only while he is making noise: snoring, playing piano, cooking. When it goes quiet, freeze. When you play Samual, you sneak up on your sisters by ear: when you hear a chair creak and someone say hm, they are looking around, so freeze until they go back to what they were doing. If you hear a floorboard creak on one side, step around it with the opposite arrow key: Left or Right.\n\n" +
   "Then do the prank. Each tool works its own way. Timing: press Space at the top of the rising tone. Tapping: press Space as fast as you can. Aiming: press the arrow key for each beep: left, right, or Up for the middle. Holding: hold Space down and let go when you hear the ding. On a touch screen, tap once to start and once to stop. R repeats the instructions, and S tells you how close you are and how suspicious they are.\n\n" +
   "If they get too suspicious, you're caught. Then you can talk your way out with a tease-off. You can also start a tease-off any time you're in the same room: they tease you, and you choose a comeback. The best comebacks turn the tease right back around.\n\n" +
-  "Lessons: the twins learn from Grandma Rose in the Twins' Secret Clubhouse on the third floor, and Samual learns from Uncle Rex in the Big Brother Academy in the basement. Nine lessons each, from sneaking to comebacks to a final exam, each played for real with no one to catch you. Every lesson you pass gives points and a gift. Choose Lessons on the home page, or walk there.\n\n" +
+  "Before anyone may torment anyone, they need a Tormenting License. The twins learn from Grandma Rose in the Twins' Secret Clubhouse on the third floor, and Samual learns from Uncle Rex in the Big Brother Academy in the basement. Each side takes 40 lessons in eight units: sneaking, timing, quick fingers, aiming by ear, steady hands, lab work, comebacks and the Prank Rules. The Prank Rules say a good prank is safe and never cruel: it washes off, peels off or is just silly; nobody touches a cane, glasses or medicine; nothing goes on the stairs or near the eyes; nothing that is not food goes in food; no faking an emergency; no teasing about who someone is; and when someone really says stop, you stop. Each lesson is played for real, opens when you pass the one before it, and gives points and a gift the first time. After all 40, Mom gives the Tormenting Sibling Exam. Pass it with 70 or more, and you get your license and may play the levels. Choose Lessons on the home page, or walk there.\n\n" +
   "The Media Center on the ground floor has a jukebox with every holiday tune, a sound library where you can hear every sound in the game and learn what it means, and replays of your best pranks.\n\n" +
   "Every level earns up to three stars: one for finishing, one for never getting caught, and one for doing your pranks really well. There are 150 levels in ten chapters. Daily goals give bonus points every day. Your progress is saved by itself, for each player who signs in.\n\n" +
   "Choose the mansion's decorations in the Decorations box: New Year's, Valentine's Day, Saint Patrick's Day, April Fools' Day, Easter, Mother's Day, Father's Day, Halloween, Thanksgiving, Christmas, or none. Each holiday hides a special surprise somewhere in its decorations. But no matter the day, they will torment each other.\n\n" +
   "Keys: Escape goes back. F1 is this help. F2 turns the app voice for menus on or off. F3 turns sound effects on or off. F4 turns the room sounds on or off. On the home page, number keys choose: 9 is lessons and 0 is the Media Center. In a room: W to walk, L for the lab, the bookshelves, the Media Center or a lesson, B for your bag, M for the mission, P to prank, T to tease. In a prank: Up arrow steps, Left and Right step around, Space does it, R repeats, S is the status.";
 
-return { TEACHERS: TEACHERS, LESSONS: LESSONS, LESSON_GIFTS: LESSON_GIFTS, SOUND_LIBRARY: SOUND_LIBRARY, CHARS: CHARS, ROLES: ROLES, PIPER_VOICES: PIPER_VOICES, HOLIDAYS: HOLIDAYS, ACTS: ACTS, TOOLS: TOOLS, RECIPES: RECIPES, BOOKS: BOOKS, TEASES: TEASES,
+return { TEACHERS: TEACHERS, LESSONS: LESSONS, LESSON_GIFTS: LESSON_GIFTS, UNITS: UNITS, RULES: RULES, rulesFor: rulesFor, EXAM: EXAM, SOUND_LIBRARY: SOUND_LIBRARY, CHARS: CHARS, ROLES: ROLES, PIPER_VOICES: PIPER_VOICES, HOLIDAYS: HOLIDAYS, ACTS: ACTS, TOOLS: TOOLS, RECIPES: RECIPES, BOOKS: BOOKS, TEASES: TEASES,
   CHAPTERS: CHAPTERS, RANKS: RANKS, FLOORS: FLOORS, ROOMS: ROOMS, HELP: HELP };
 })();
 if (typeof module !== "undefined") module.exports = TMD;
