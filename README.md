@@ -18,10 +18,13 @@ Public License, version 3 or later (see LICENSE).
 - **Easy** is how the game starts. Every one of the 2000 missions stays short and gentle, with
   lots of time. In every room, the first button says **Next step** (press N) and does the next
   thing your mission needs. No lessons are needed first.
-- **Lessons on Easy** are gentle too. Every lesson you finish is passed, later drills are hardly
-  faster, and if an answer is not right, you hear why and choose again. Mom's exam works the same.
+- **Lessons on Easy** are gentle too. Every lesson you finish is passed,
+  and if an answer is not right, you hear why and choose again. Mom's exam works the same.
 - **For players who watch the screen**, the picture says in large words what to do at that
   moment, such as "step now" or "freeze", with an arrow for the left and right keys.
+- **Drills run at normal speed** in every lesson and every level, and have no timer. For a timer on
+  each drill, press T during a drill, or choose 60, 30 or 15 seconds in Settings or on the lessons
+  page. It says when ten seconds are left, S says how long you have, and it shows in the picture.
 - For more of a challenge, choose Normal or Hard in Settings. The license rules below are for those.
 
 ## The Daily Quest
@@ -134,7 +137,7 @@ made by the game and kept uncompressed, as 24-bit, 48,000 Hz stereo WAV.
   the walk list for the elevator), B your bag, M the mission, L the lab, the bookshelves, the
   Media Center or a lesson, and the number keys search.
 - In a prank, a lesson or a job: Up arrow steps, Left and Right arrow step around (or answer a
-  beep), Space does it (hold it for holding), R repeats the instructions, S tells the status.
+  beep), Space does it (hold it for holding), R repeats the instructions, S tells the status, and in a lesson T turns the drill timer on or off.
 
 Every key also has a button. Works with Linda and Orca on Linux, NVDA, JAWS and Narrator on
 Windows, and TalkBack on Android. Large text, high contrast, and volumes for everything.

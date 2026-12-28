@@ -74,6 +74,7 @@ function scene(p, sc, w, h, contrast) {
   sc.people.forEach(function (pp, i) { person(p, pp.id, w * pp.x, fy, s, L && i > 0 && L.look); });
   p.rect(0, 0, w, 34 * s, [0, 0, 0]); p.text(sc.name, 12 * s, 24 * s, 20 * s, contrast ? [1, 0.87, 0] : WHITE);
   if (!L) return;
+  if (L.left) p.text("Time left: " + L.left, w * 0.75, 25 * s, 22 * s, L.left <= 10 ? [1, 0.75, 0.35] : WHITE);
   if (L.cue) { // what to do right now: words in a black box, with an arrow
     var cc = L.cue.go ? [0.55, 1, 0.55] : [1, 0.75, 0.35];
     p.rect(w * 0.03, h * 0.88, w * 0.94, h * 0.11, INK); p.text(L.cue.text, w * 0.5, h * 0.955, 30 * s, cc, "center");

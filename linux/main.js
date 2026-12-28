@@ -291,7 +291,7 @@ function cairoPen(cr) {
 }
 
 // ---- The window: draws whatever page the game describes ---------------------------------------------------------------
-const LIVE_KEYS = { Up: "up", Down: "down", Left: "left", Right: "right", space: "space", Return: "space", KP_Enter: "space", r: "r", s: "s", Escape: "escape" };
+const LIVE_KEYS = { Up: "up", Down: "down", Left: "left", Right: "right", space: "space", Return: "space", KP_Enter: "space", r: "r", s: "s", t: "t", Escape: "escape" };
 class Win {
   constructor(app) {
     this.app = app;
@@ -465,6 +465,7 @@ async function selfTest(w) {
   // No tormenting without a license: lesson 1 through the window, then (with the other lessons marked passed) Mom's exam.
   must(!w.widgets.some(x => x instanceof Gtk.Button && /^1\. Play mission/.test(x.get_label())), "levels are locked before the license");
   press(/^1\. Earn your Tormenting License/); must(w.view.live, "lesson 1 is live"); await pause(300); await shot("l1b-lesson");
+  { const i = w.widgets.findIndex(x => x instanceof Gtk.Button && /^T: timer for each drill, off/.test(x.get_label())); must(i >= 0, "a timer button"); w.widgets[i].grab_focus(); w.widgets[i].clicked(); must(G.live.left === 30 && /on, 30 seconds/.test(w.widgets[i].get_label()) && w.win.get_focus() === w.widgets[i], "the timer turns on, and the focus stays"); for (let k = 0; k < 400 && G.live.phase === "intro"; k++) { fast(); await pause(12); } await pause(100); await shot("l0-timer"); }
   await livePlay(); must(w.view.id === "lessondone" && G.P.lessons.twins[0] >= 0.6, "passed lesson 1: " + w.view.id);
   for (let i = 0; i < 60; i++) G.P.lessons.twins[i] = 1;
   w.act("lessons"); press(/^9\. The Tormenting Sibling Exam/); await livePlay();

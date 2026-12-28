@@ -312,6 +312,24 @@ for (const as of ["alice", "amy", "samual"]) {
   F.S.level = "normal"; run(TM.act(F, "queststart")); must(!F.P.lv.quest, "on Normal, a license comes first"); F.P.license = { twins: "x", samual: "x" }; run(TM.act(F, "queststart")); run(TM.act(F, "mission")); must(F.P.lv.quest && TM.view(F).lines.length >= 3 && /Hint/.test(TM.view(F).lines.join(" ")), "on Normal the quest has a hint");
   console.log("Daily Quest, " + as + ": 366 days in a row finished, " + kinds.size + " different quests, at most " + most + " presses.");
 }
+// Drills: normal speed everywhere, no timer unless you choose one, and the timer for each drill.
+for (const level of ["easy", "normal", "hard"]) {
+  const E = TM.newGame(null, { today: () => day }); TM.start(E); TM.act(E, "newplayer"); TM.act(E, "create", null, { name: "T", pin: "" }); E.S.level = level;
+  E.P.license = { twins: "x" }; E.P.lessons.twins = {}; for (let i = 0; i < 1000; i++) E.P.lessons.twins[i] = 1;
+  const speeds = new Set(); for (let i = 0; i < 1000; i++) { TM.act(E, "lesson:" + i); if (E.live) { speeds.add(E.live.speed); if (E.live.strike) speeds.add(E.live.strike.speed); must(!E.live.left, "no timer unless chosen"); } }
+  must(speeds.size === 1 && speeds.has(1), level + ": every drill at normal speed: " + [...speeds]);
+  const go = (n, secs) => { for (let i = 0; i < secs * 20 && E.live && E.live.phase !== "between"; i++) n.push(...(TM.tick(E, 0.05, false) || [])); return n; };
+  TM.act(E, "lesson:0"); go([], 300); must(E.live && E.live.phase === "sneak", "with no timer a sneak waits as long as you like");
+  const hold = D.LESSONS.twins.findIndex(l => l.drills[0] && l.drills[0].style === "hold"); TM.act(E, "lesson:" + hold); go([], 300); must(E.live.phase === "strike", "with no timer a hold waits too");
+  for (const secs of [15, 30, 60]) {
+    run(TM.act(E, "drilltimer", String(secs))); run(TM.act(E, "lesson:0")); must(E.live.left === secs, "timer set");
+    const evs = go([], 1.5); must(E.live.left > secs - 1.5 && TM.view(E).scene.live.left <= secs, "the time shows in the picture");
+    must(TM.key(E, "s").some(e => /seconds left/.test(e.say)), "S says the time left");
+    go(evs, secs + 2); run(evs); must(E.live.phase === "between" && evs.some(e => /Ten seconds left/.test(e.say)) && evs.some(e => /Time is up/.test(e.say)), secs + " seconds, a warning, then time is up");
+    must((E.live.qs[0] >= 0.6) === (level === "easy"), "time up still passes on Easy: " + E.live.qs[0]);
+  }
+  TM.act(E, "lesson:0"); run(TM.key(E, "t")); must(E.S.drillTimer === 0 && !E.live.left && /T: timer for each drill, off/.test(JSON.stringify(TM.view(E).items)), "T turns the timer off"); run(TM.key(E, "t")); must(E.live.left === 60, "T turns it back on, with your last choice");
+}
 // Lessons on Easy: all 1000 and the exam, each side, by the clumsy player, who also picks answers by turns, wrong ones too.
 for (const as of ["alice", "samual"]) {
   const E = TM.newGame(null, { today: () => day }); TM.start(E); TM.act(E, "newplayer"); TM.act(E, "newas", as); run(TM.act(E, "create", null, { name: "New", pin: "" }));

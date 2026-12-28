@@ -57,13 +57,15 @@ var CAT_WORDS = { cold: "cold", messy: "messy", tickle: "tickly", sneaky: "sneak
 function catGoal(cat) { return { food: "something to eat", animal: "help from an animal friend", slime: "slime", liquid: "something wet", solid: "something solid", imagination: "something make-believe" }[cat] || "something " + CAT_WORDS[cat]; }
 
 // ---- Settings and players --------------------------------------------------------------------------------------
-var DEFAULTS = { level: "easy", easySet: false, speech: true, speakMenus: null, voicesOn: true, piper: true, voiceKind: "", voices: {}, phoneVoices: {}, voiceRate: 1, rate: 1,
+var DEFAULTS = { drillTimer: 0, drillSecs: 30, level: "easy", easySet: false, speech: true, speakMenus: null, voicesOn: true, piper: true, voiceKind: "", voices: {}, phoneVoices: {}, voiceRate: 1, rate: 1,
   describe: true, sounds: true, volume: 85, ambience: true, ambVolume: 40, music: true, pictures: true, large: false, contrast: false };
 var DIFF = { easy: { name: "Easy: short sneaks, lots of time, a Next step button, and no lessons needed first", susp: 0.35, speed: 0.7, pts: 1 },
   normal: { name: "Normal: earn your license with lessons first", susp: 1, speed: 1, pts: 1 }, hard: { name: "Hard: sharp ears, quick eyes and fast timing", susp: 1.35, speed: 1.15, pts: 1.3 } };
 function fillSettings(s) {
   s = s && typeof s === "object" ? s : {};
   for (var k in DEFAULTS) if (!(k in s) || (DEFAULTS[k] !== null && typeof s[k] !== typeof DEFAULTS[k])) s[k] = JSON.parse(JSON.stringify(DEFAULTS[k]));
+  if ([0, 15, 30, 60].indexOf(s.drillTimer) < 0) s.drillTimer = 0;
+  if ([15, 30, 60].indexOf(s.drillSecs) < 0) s.drillSecs = 30;
   if (!DIFF[s.level]) s.level = "easy";
   // Version 2.1.0 made Easy the usual way to play. Saved games on Normal move to it once; Hard stays.
   if (!s.easySet) { if (s.level === "normal") s.level = "easy"; s.easySet = true; }
@@ -508,6 +510,7 @@ function lessonsView(G, b) {
     items.push(b((g < 8 ? (g + 1) + ". " : "") + groupName(g) + ": " + n + " of " + (r[1] - r[0]) + " passed" + (lessonOpen(P, r[0]) ? "" : ", locked"), "unit:" + g, g < 8 ? String(g + 1) : null, nx >= r[0] && nx < r[1]));
     if (g === 7) items.push(b("9. The Tormenting Sibling Exam with Mom" + (licensed(P) ? ", passed: you have your license" : lessonsPassed(P) >= 40 ? "" : ", opens after the first 40 lessons"), "exam", "9", lessonsPassed(P) >= 40 && !licensed(P)));
   }
+  items.push({ t: "choose", label: "Timer for each drill", options: timerOptions(), value: String(G.S.drillTimer), act: "drilltimer" });
   items.push(b("Back", from === "room" ? "room" : "home"));
   return { id: "lessons", title: "Lessons with " + te.name, lines: [te.about, easy(G) && !licensed(P) ? "You are playing on Easy, so lessons are only for fun. You may play missions without them." : licenseLine(P), "There are 1000 lessons. The first 40 lead to Mom's exam and your Tormenting License. After that, a new skill lesson opens for about every two missions: learn it, then try it out on your sibling. Pass a lesson with 60 or more to open the next one.", easy(G) ? "On Easy, every lesson you finish is passed. If an answer is not right, you hear why, and choose again." : "", "Lessons passed: " + lessonsPassed(P) + " of 1000."].filter(Boolean), items: items, back: from === "room" ? "room" : "home" };
 }
@@ -537,7 +540,7 @@ function startExam(G) {
 }
 function startDrills(G, o) {
   var L = { kind: "lesson", lesson: o.lesson, exam: !!o.exam, drills: o.drills, i: -1, qs: [], phase: "intro", t: 0, rng: makeRng((Date.now() & 0x7fffffff) || 9), easy: easy(G) || o.tut !== undefined, tut: o.tut, from: o.from };
-  var df = L.easy ? DIFF.easy : DIFF[G.S.level]; L.speed = df.speed; L.alert = df.susp;
+  var df = L.easy ? DIFF.easy : DIFF[G.S.level]; L.speed = 1; L.alert = df.susp;
   go(G, "lesson", { from: o.from }); G.live = L;
   return nextDrill(G, L);
 }
@@ -560,12 +563,35 @@ function nextDrill(G, L) {
   L.i++; var d = L.drills[L.i];
   if (!d) return endDrills(G, L);
   L.phase = "intro"; L.t = 0; L.strike = null; L.d = d;
-  var sp = L.speed * (L.easy ? Math.min(1.1, d.speed || 1) : d.speed || 1);   // Easy: later drills are hardly faster
+  var sp = L.speed;   // every drill, in every lesson and at every level, runs at normal speed
+  L.left = G.S.drillTimer; L.warned = false;
   if (d.t === "sneak") { Object.assign(L, { mode: d.mode, need: d.steps, done: 0, susp: 0, cover: false, coverAt: 0.5, look: false, lookAt: 2.5, creak: null, creaks: d.creaks || 0, sound: d.mode === "ears" ? "snore" : "chatter", loud: d.mode === "ears" ? (L.easy ? 2.8 : 1.8) : 2.4, speed: sp }); }
-  else L.strike = newStrike(d.style, { speed: sp, easy: L.easy, rng: L.rng, lr: d.lr, len: d.lr ? 6 : d.len });
-  return [say((L.drills.length > 1 ? "Drill " + (L.i + 1) + " of " + L.drills.length + ". " : "") + drillInstr(G, L), "narrator")];
+  else L.strike = newStrike(d.style, { speed: sp, easy: L.easy, patient: true, rng: L.rng, lr: d.lr, len: d.lr ? 6 : d.len });
+  return [say((L.drills.length > 1 ? "Drill " + (L.i + 1) + " of " + L.drills.length + ". " : "") + drillInstr(G, L) + (L.left ? " You have " + L.left + " seconds." : ""), "narrator")];
+}
+// The drill timer is a choice: off, or 15, 30 or 60 seconds for each drill. It only runs while the drill does.
+function timerOptions() { return [["0", "No timer: take as long as you like"], ["60", "60 seconds"], ["30", "30 seconds"], ["15", "15 seconds"]]; }
+function setTimer(G, secs) {
+  var S = G.S, L = G.live; S.drillTimer = secs; if (secs) S.drillSecs = secs; G.dirty = true;
+  if (L && L.kind === "lesson") { L.left = secs; L.warned = false; G.pv++; }
+  return [help(secs ? "Timer on: " + secs + " seconds for each drill." : "Timer off. Take as long as you like.")];
+}
+function drillTimer(G, L, dt) {
+  if (!L.left || (L.phase !== "sneak" && L.phase !== "strike")) return [];
+  var was = Math.ceil(L.left); L.left = Math.max(0, L.left - dt); var now = Math.ceil(L.left), ev = [];
+  if (now === 0) {   // time is up: what you did so far still counts
+    var s = L.strike, q = L.phase === "sneak" ? L.done / L.need * (1 - L.susp / 100) : s.style === "tap" ? s.taps / s.need : s.style === "aim" ? s.hits / s.len : 0;
+    return [snd("bell_end")].concat(drillDone(G, L, q, "Time is up!"));
+  }
+  if (now <= 10 && !L.warned) { L.warned = true; if (G.S.drillTimer > 10) ev.push(say("Ten seconds left.", "narrator", true)); }
+  if (now < was && now <= 5) ev.push(snd("click", 0, 0.8));
+  return ev;
 }
 function lessonTick(G, L, dt, busy) {
+  var tv = drillTimer(G, L, dt); if (L.phase === "between") return tv.length ? tv : lessonTick2(G, L, dt, busy);
+  return tv.concat(lessonTick2(G, L, dt, busy));
+}
+function lessonTick2(G, L, dt, busy) {
   if (L.phase === "intro") { if (!busy && L.t > 0.5) { L.phase = L.d.t === "sneak" ? "sneak" : "strike"; L.t = 0; } return []; }
   if (L.phase === "sneak") { var ev = sneakTick(L, dt); easySusp(L); return L.susp >= 100 ? ev.concat(drillDone(G, L, 0, "They would have caught you!")) : ev; }
   if (L.phase === "strike") { var e2 = strikeTick(L.strike, dt); return L.strike.done ? e2.concat(drillDone(G, L, L.strike.q)) : e2; }
@@ -588,8 +614,9 @@ function lessonKey(G, L, k) {
   if (L.phase === "over") return [];
   if (k === "escape" && L.tut !== undefined) { go(G, "tutorial", { step: L.tut }); return [{ hush: true }, help("Back to the tutorial.")]; }
   if (k === "escape") { G.live = null; go(G, "lessons", { from: L.from }); return [{ hush: true }, help(L.exam ? "You leave the exam. Come back any time." : "You leave the lesson. Come back any time.")]; }
+  if (k === "t") return setTimer(G, G.S.drillTimer ? 0 : G.S.drillSecs);
   if (k === "r") return [{ hush: true }, say(drillInstr(G, L), "narrator", true)];
-  if (k === "s") return [help((L.tut !== undefined ? "Practice" : L.exam ? "The exam" : "Lesson " + (L.lesson + 1)) + ", drill " + (L.i + 1) + " of " + L.drills.length + ". " + (L.phase === "sneak" ? (L.need - L.done) + " steps to go, " + suspWord(L.susp) + "." : ""))];
+  if (k === "s") return [help((L.tut !== undefined ? "Practice" : L.exam ? "The exam" : "Lesson " + (L.lesson + 1)) + ", drill " + (L.i + 1) + " of " + L.drills.length + ". " + (L.phase === "sneak" ? (L.need - L.done) + " steps to go, " + suspWord(L.susp) + "." : "") + (L.left ? " " + Math.ceil(L.left) + " seconds left." : ""))];
   if (L.phase === "sneak") {
     if (k === "up") { var ev = stepCore(G, L); easySusp(L); if (L.susp >= 100) return ev.concat(drillDone(G, L, 0, "They would have caught you!")); if (L.done >= L.need) return ev.concat(snd("arrive", 0, 0.6), drillDone(G, L, 1 - L.susp / 100)); return ev.concat(maybeCreak(L)); }
     if (k === "left" || k === "right") { var e3 = sideKey(L, k); easySusp(L); return L.susp >= 100 ? e3.concat(drillDone(G, L, 0, "They would have caught you!")) : e3; }
@@ -699,6 +726,7 @@ function bagLines(P) {
 function settingsView(G, b) {
   var S = G.S, pl = G.plat, items = [
     { t: "choose", label: "How hard", options: Object.keys(DIFF).map(function (k) { return [k, DIFF[k].name]; }), value: S.level, act: "set:level" },
+    { t: "choose", label: "Timer for each drill in the lessons", options: timerOptions(), value: String(S.drillTimer), act: "drilltimer" },
     { t: "check", label: "Characters and the narrator speak", value: S.voicesOn, act: "set:voicesOn" },
     { t: "check", label: "The narrator describes each room you walk into", value: S.describe, act: "set:describe" }];
   items.push({ t: "choose", label: "The characters' voices", options: (pl.piper ? [["piper", "AI voices (Piper), a different voice for each character. Each downloads the first time, about 60 MB."]] : []).concat([["reader", "Your screen reader's voice"], ["system", pl.name === "android" ? "The phone's voices" : "The computer's voices"]]), value: S.voiceKind === "piper" && !pl.piper ? "system" : S.voiceKind, act: "voicekind" });
@@ -857,7 +885,7 @@ var INSTR = {
   hold: "Hold Space down, and let go right when you hear the ding. On a touch screen, press Do it once to start and once to stop."
 };
 function newStrike(style, o) {
-  var s = { style: style, t: 0, q: 0, done: false, pen: 0, speed: o.speed, lr: !!o.lr, min: o.easy ? 0.4 : 0, slack: o.easy ? 1.4 : 0.7 };
+  var s = { style: style, t: 0, q: 0, done: false, pen: 0, speed: o.speed, lr: !!o.lr, min: o.easy ? 0.4 : 0, slack: o.easy ? 1.4 : 0.7, patient: !!o.patient };
   if (style === "timing") { s.T = 1.7 / o.speed; s.win = o.easy ? 1.4 : 0.5 / Math.sqrt(o.speed); s.tone = -1; s.dinged = false; s.wait = 0.4; }
   if (style === "tap") { s.T = 3.2; s.need = Math.round(10 * o.speed); s.taps = 0; s.go = false; s.wait = 0.5; }
   if (style === "aim") { s.len = o.len || Math.min(6, 3 + Math.floor(o.speed * 1.5 - 1)); s.seq = []; for (var i = 0; i < s.len; i++) s.seq.push(o.lr ? (i % 2 ? 1 : -1) : o.rng.pick([-1, 0, 1])); s.i = 0; s.hits = 0; s.cueAt = 0.5; s.win = o.easy ? 3 : 1.5 / o.speed; s.cue = null; }
@@ -880,7 +908,7 @@ function strikeTick(s, dt) {
     if (!s.cue && s.t >= s.cueAt) { s.cue = { dir: s.seq[s.i], at: s.t }; ev.push(snd(s.cue.dir === 0 ? "beep_mid" : "beep", s.cue.dir * 0.9)); }
     if (s.cue && s.t - s.cue.at > s.win) { ev.push(snd("miss")); nextCue(s); }
   } else if (s.style === "hold") {
-    if (!s.holding) { if (s.t > (s.min ? 15 : 8)) { finish(s, 0); ev.push(snd("miss")); } return ev; }
+    if (!s.holding) { if (!s.patient && s.t > (s.min ? 15 : 8)) { finish(s, 0); ev.push(snd("miss")); } return ev; }
     var h = s.t - s.h0, st = Math.floor(h / s.fill * 12);
     if (h < s.fill && st > s.tone) { s.tone = st; ev.push({ tone: h / s.fill }); }
     if (h >= s.fill && !s.dinged) { s.dinged = true; ev.push(snd("ding")); }
@@ -1122,7 +1150,7 @@ function liveView(G) {
   if (L.kind === "job") return { id: "job", title: "Job: " + L.job[0], lines: ["Listen to the robot, and use the keys it asks for."], items: [b("Space: do it", "key:space"), b("Left arrow", "key:left"), b("Right arrow", "key:right"), b("Up arrow", "key:up"), b("R: repeat", "key:r"), b("Stop (Escape)", "key:escape")], live: true, back: "key:escape", scene: scene(G) };
   if (L.kind === "sleep") return { id: "sleeping", title: "Asleep in your bed", lines: ["Listen. When someone creeps right up to your bed, wake up and catch them."], items: [b("Space: wake up and catch them!", "key:space"), b("R: repeat", "key:r"), b("S: what do I hear?", "key:s"), b("Get up (Escape)", "key:escape")], live: true, back: "key:escape", scene: scene(G) };
   if (L.kind === "lesson") return { id: "lesson", title: L.tut !== undefined ? "Practice: " + D.TUTORIAL[L.tut].title : L.exam ? "The Tormenting Sibling Exam" : "Lesson " + (L.lesson + 1) + ": " + D.LESSONS[side(G.P)][L.lesson].name, lines: [L.tut !== undefined ? drillInstr(G, L) : "Listen to " + (L.exam ? "Mom" : teacher(G.P).name) + " and Wiggins, and use the keys they ask for."],
-    items: [b("Up arrow: step forward", "key:up"), b("Left arrow", "key:left"), b("Right arrow", "key:right"), b("Space: do it", "key:space"), b("R: repeat", "key:r"), b("S: status", "key:s"), b(L.tut !== undefined ? "Stop practicing (Escape)" : "Leave the lesson (Escape)", "key:escape")], live: true, back: "key:escape", scene: scene(G) };
+    items: [b("Up arrow: step forward", "key:up"), b("Left arrow", "key:left"), b("Right arrow", "key:right"), b("Space: do it", "key:space"), b("R: repeat", "key:r"), b("S: status", "key:s"), b("T: timer for each drill, " + (G.S.drillTimer ? "on, " + G.S.drillTimer + " seconds" : "off"), "key:t"), b(L.tut !== undefined ? "Stop practicing (Escape)" : "Leave the lesson (Escape)", "key:escape")], live: true, back: "key:escape", scene: scene(G) };
   var items = L.kind === "lab" ? [b("Space: do it", "key:space"), b("Left arrow", "key:left"), b("Right arrow", "key:right"), b("R: repeat", "key:r"), b("S: status", "key:s"), b("Stop (Escape)", "key:escape")]
     : [b("Up arrow: step forward", "key:up"), b("Left arrow: step around left", "key:left"), b("Right arrow: step around right", "key:right"), b("Space: do it", "key:space"), b("R: repeat", "key:r"), b("S: status", "key:s"), b("Sneak away (Escape)", "key:escape")];
   return { id: G.page.id, title: L.kind === "lab" ? "The lab: " + (G.P.known[L.recipe] ? D.RECIPES[L.recipe].name : "an experiment") : "Pranking " + L.tname + " with " + itemName(L.item), lines: [L.kind === "lab" ? "Listen to Wiggins, and use the keys he asks for." : "Listen, sneak, then do it."], items: items, live: true, back: "key:escape", scene: scene(G) };
@@ -1388,6 +1416,7 @@ function act(G, a, value, values) {
     case "settings": go(G, "settings"); return [help("Settings. Changes are saved by themselves.")];
     case "set": S[arg] = !!value; G.dirty = true; return arg === "speech" && !value ? [{ hush: true }] : arg === "voicesOn" && value ? [say("Hello! I'm Wiggins, the butler.")] : [];
     case "setn": S[arg] = +value; G.dirty = true; return arg === "volume" ? [snd("splash")] : arg === "voiceRate" ? [say("This is how fast I talk now.")] : [];
+    case "drilltimer": return setTimer(G, +value);
     case "voicekind": S.voiceKind = value; S.piper = value === "piper"; G.dirty = true; return [{ hush: true }, say(value === "reader" ? "Your screen reader now says everyone's lines." : value === "piper" ? "The AI voices are back." : "These voices now say everyone's lines.")];
     case "voice": S.voices[arg] = value; G.dirty = true; return [say(voiceSample(arg), arg)];
     case "phonevoice": S.phoneVoices[arg] = value; G.dirty = true; return [say(voiceSample(arg), arg)];
@@ -1497,7 +1526,7 @@ function cue(G, L) {
 }
 function scene(G) {
   var sc = sceneBase(G), L = G.live;
-  if (sc && L) { sc.live = sc.live || {}; sc.live.cue = cue(G, L); }
+  if (sc && L) { sc.live = sc.live || {}; sc.live.cue = cue(G, L); if (L.kind === "lesson" && L.left) sc.live.left = Math.ceil(L.left); }
   return sc;
 }
 function sceneBase(G) {

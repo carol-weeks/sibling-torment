@@ -431,34 +431,34 @@ var TEACHERS = {
     fail: ["Whoa, whoa. Again.", "Not bad, but your sisters would have spotted that.", "Hmm. Let's run that one more time."] }
 };
 // The units: eight of five lessons, 40 in all, for each side. Each lesson gets a little harder.
-// Drills: sneak (mode, steps, creaks), strike (style, speed), lab (the three lab steps), quiz (teases or rules).
+// Every drill runs at the same normal speed. Drills: sneak (mode, steps, creaks), strike (style), lab (the three lab steps), quiz (teases or rules).
 var UNITS = [
   { key: "sneak", name: "Sneaking",
     say: { twins: "Your brother hears everything, dears. So we hide our footsteps inside his noise. Move while he snores, and freeze in the quiet.",
       samual: "Your sisters have sharp eyes, but you have sharp ears, and that's better. When you hear a chair creak and one of them goes hm, she's looking around. Freeze. When she goes back to giggling, move." },
     lessons: [["first steps", "Four steps. Nice and easy.", { steps: 4 }], ["longer sneaks", "Six steps this time.", { steps: 6 }],
       ["squeaky floorboards", "This old house creaks. A little creak on one side means a squeaky board ahead: step around it the other way.", { steps: 6, creaks: 0.5 }],
-      ["a creaky old house", "More squeaky boards. Listen for which side.", { steps: 7, creaks: 0.6 }], ["sneaking fast", "Eight steps, and the noise comes and goes faster.", { steps: 8, creaks: 0.4, speed: 1.25 }]] },
+      ["a creaky old house", "More squeaky boards. Listen for which side.", { steps: 7, creaks: 0.6 }], ["eight steps", "Eight steps this time.", { steps: 8, creaks: 0.4 }]] },
   { key: "timing", name: "Timing", style: "timing",
     say: { twins: "Cold water, whoopee cushions, rubber spiders: it's all timing. Press Space right at the top of the tone, at the ding.", samual: "The whoopee cushion is an art, Samuel. It's all timing. Press Space right at the top of the tone, at the ding." },
-    lessons: [["the rising tone", "Three tones.", { n: 3 }], ["a little faster", "The tone rises a bit faster now.", { n: 3, speed: 1.15 }], ["five in a row", "Five in a row. Stay sharp.", { n: 5, speed: 1.1 }],
-      ["fast tones", "Fast ones now.", { n: 4, speed: 1.3 }], ["the whoopee master", "The fastest tones of all. A true whoopee master.", { n: 4, speed: 1.45 }]] },
+    lessons: [["the rising tone", "Three tones.", { n: 3 }], ["three more tones", "Three more tones.", { n: 3 }], ["five in a row", "Five in a row. Stay sharp.", { n: 5 }],
+      ["four tones", "Four tones.", { n: 4 }], ["the whoopee master", "The last tones of all. A true whoopee master.", { n: 4 }]] },
   { key: "tap", name: "Quick fingers", style: "tap",
     say: { twins: "Feathers and glitter need quick fingers. When you hear go, tap Space as fast as you can until the bell.", samual: "Wind-up mice need winding. Fast. When you hear go, tap Space as fast as you can until the bell." },
-    lessons: [["first taps", "Two rounds.", { n: 2 }], ["faster fingers", "You need more taps now.", { n: 2, speed: 1.15 }], ["three rounds", "Three rounds in a row.", { n: 3, speed: 1.15 }],
-      ["lightning fingers", "Lots of taps, very fast.", { n: 2, speed: 1.3 }], ["the tickle champion", "The tickle champion's test.", { n: 3, speed: 1.4 }]] },
+    lessons: [["first taps", "Two rounds.", { n: 2 }], ["nimble fingers", "Two more rounds.", { n: 2 }], ["three rounds", "Three rounds in a row.", { n: 3 }],
+      ["lightning fingers", "Lots of taps.", { n: 2 }], ["the tickle champion", "The tickle champion's test.", { n: 3 }]] },
   { key: "aim", name: "Aiming by ear", style: "aim",
     say: { twins: "Makeup and food coloring go exactly where they belong. Press the arrow for each beep: left, right, or Up for the high one in the middle.", samual: "You'll do this by ear, which is how the pros do it anyway. Press the arrow for each beep: left, right, or Up for the high one in the middle." },
-    lessons: [["three beeps", "Three beeps a round.", { n: 2, len: 3 }], ["four beeps", "Four beeps now.", { n: 2, len: 4 }], ["five beeps", "Five beeps.", { n: 2, len: 5, speed: 1.1 }],
-      ["quick beeps", "Six beeps, and quicker.", { n: 2, len: 6, speed: 1.2 }], ["the makeup artist", "Seven quick beeps. A true artist.", { n: 2, len: 7, speed: 1.3 }]] },
+    lessons: [["three beeps", "Three beeps a round.", { n: 2, len: 3 }], ["four beeps", "Four beeps now.", { n: 2, len: 4 }], ["five beeps", "Five beeps.", { n: 2, len: 5 }],
+      ["six beeps", "Six beeps.", { n: 2, len: 6 }], ["the makeup artist", "Seven beeps. A true artist.", { n: 2, len: 7 }]] },
   { key: "hold", name: "Steady hands", style: "hold",
     say: { twins: "Whipped cream and shaving cream take steady hands. Hold Space down, and let go right at the ding.", samual: "Shaving cream in the slippers. Classic. I did it to your mother in nineteen ninety-eight. Hold Space down, and let go right at the ding." },
-    lessons: [["the first squirt", "Three holds.", { n: 3 }], ["steadier", "A little quicker.", { n: 3, speed: 1.15 }], ["five holds", "Five in a row.", { n: 5, speed: 1.1 }],
-      ["quick holds", "Quicker still.", { n: 4, speed: 1.3 }], ["the shaving cream master", "The master's test.", { n: 4, speed: 1.45 }]] },
+    lessons: [["the first squirt", "Three holds.", { n: 3 }], ["steadier", "Three more holds.", { n: 3 }], ["five holds", "Five in a row.", { n: 5 }],
+      ["four holds", "Four holds.", { n: 4 }], ["the shaving cream master", "The master's test.", { n: 4 }]] },
   { key: "lab", name: "Lab work",
     say: { twins: "Goggles on, girls. Every lab creation takes three steps: measure, stir and heat. We practice with plain water. Nothing explodes. Probably.", samual: "Every great creation takes three steps: measure, stir and heat. We practice with plain water first." },
-    lessons: [["measure, stir, heat", "One whole creation.", { n: 1 }], ["a faster mix", "A little faster.", { n: 1, speed: 1.15 }], ["two batches", "Two creations in a row.", { n: 2, speed: 1.1 }],
-      ["a rush order", "Fast, please.", { n: 2, speed: 1.3 }], ["the mad scientist", "The mad scientist's test.", { n: 2, speed: 1.45 }]] },
+    lessons: [["measure, stir, heat", "One whole creation.", { n: 1 }], ["another mix", "One more creation.", { n: 1 }], ["two batches", "Two creations in a row.", { n: 2 }],
+      ["a rush order", "Two creations, please.", { n: 2 }], ["the mad scientist", "The mad scientist's test.", { n: 2 }]] },
   { key: "tease", name: "Comebacks",
     say: { twins: "When your brother teases you, never just say no. Take what he said, and turn it right back around on him. I'll pretend to be Samuel. Ahem.", samual: "Your sisters will tease you, two against one. Never just deny it. Take what they said, and flip it right back. I'll be your sister. Ahem." },
     lessons: [["the first comeback", "Three teases.", { from: 0 }], ["turn it around", "Three more.", { from: 3 }], ["quick wit", "Three more.", { from: 6 }], ["the snappy reply", "Three more.", { from: 9 }], ["the comeback king", "The hardest three.", { from: 11 }]] },
@@ -517,15 +517,14 @@ function buildLessons(side) {
   UNITS.forEach(function (u, ui) {
     u.lessons.forEach(function (l, li) {
       var o = l[2], drills = [], name = u.name + " " + (li + 1) + ": " + l[0];
-      var sp = o.speed || 1;
-      var sneak = function () { return { t: "sneak", mode: side === "twins" ? "ears" : "eyes", steps: o.steps, creaks: o.creaks || 0, speed: sp }; };
+      var sneak = function () { return { t: "sneak", mode: side === "twins" ? "ears" : "eyes", steps: o.steps, creaks: o.creaks || 0 }; };
       if (u.key === "sneak") drills.push(sneak());
-      else if (u.style) for (var k = 0; k < o.n; k++) drills.push({ t: "strike", style: u.style, speed: sp, len: o.len });
-      else if (u.key === "lab") for (var j = 0; j < o.n; j++) drills.push({ t: "strike", style: "hold", name: "Measure", speed: sp }, { t: "strike", style: "aim", lr: true, name: "Stir", speed: sp }, { t: "strike", style: "timing", name: "Heat", speed: sp });
+      else if (u.style) for (var k = 0; k < o.n; k++) drills.push({ t: "strike", style: u.style, len: o.len });
+      else if (u.key === "lab") for (var j = 0; j < o.n; j++) drills.push({ t: "strike", style: "hold", name: "Measure" }, { t: "strike", style: "aim", lr: true, name: "Stir" }, { t: "strike", style: "timing", name: "Heat" });
       var les = { unit: ui, name: name, say: (li === 0 ? u.say[side] + " " : "") + l[1], drills: drills };
       if (u.key === "tease") les.quiz = { teases: side === "twins" ? "atTwin" : "atSam", from: o.from, n: 3 };
       if (u.key === "rules" && !o.mixed) les.quiz = { rules: o.rules, n: 5 };
-      if (o.mixed) { les.drills = [sneak(), { t: "strike", style: "timing", speed: 1.2 }, { t: "strike", style: "hold", speed: 1.2 }]; les.quiz = { rules: o.rules, n: 5, after: true }; }
+      if (o.mixed) { les.drills = [sneak(), { t: "strike", style: "timing" }, { t: "strike", style: "hold" }]; les.quiz = { rules: o.rules, n: 5, after: true }; }
       out.push(les);
     });
   });
@@ -533,10 +532,10 @@ function buildLessons(side) {
   var tools = Object.keys(TOOLS), TIPS = { timing: "It's a timing prank: Space at the top of the tone.", tap: "It's a tapping prank: Space, as fast as you can.",
     aim: "It's an aiming prank: an arrow for every beep.", hold: "It's a holding prank: hold Space, and let go at the ding." };
   for (var j = 40; j < 1000; j++) {
-    var k2 = j - 40, tool = tools[k2 % tools.length], tier = Math.floor(k2 / tools.length) + 1, x = TOOLS[tool], sp2 = 1 + Math.min(0.8, tier * 0.05);
-    var dr = tier % 2 ? [{ t: "sneak", mode: side === "twins" ? "ears" : "eyes", steps: Math.min(9, 3 + Math.floor(tier / 3)), creaks: tier > 2 ? 0.35 : 0, speed: sp2 }, { t: "strike", style: x.style, speed: sp2 }]
-      : [{ t: "strike", style: x.style, speed: sp2 }, { t: "strike", style: x.style, speed: sp2 + 0.05 }];
-    var les2 = { unit: 8 + Math.floor(k2 / 20), name: "Skill: " + x.short + ", level " + tier, say: cap1(x.name) + ". " + TIPS[x.style] + (tier > 1 ? " Level " + tier + ": a little faster than before." : ""), drills: dr, tool: tool };
+    var k2 = j - 40, tool = tools[k2 % tools.length], tier = Math.floor(k2 / tools.length) + 1, x = TOOLS[tool];
+    var dr = tier % 2 ? [{ t: "sneak", mode: side === "twins" ? "ears" : "eyes", steps: Math.min(9, 3 + Math.floor(tier / 3)), creaks: tier > 2 ? 0.35 : 0 }, { t: "strike", style: x.style }]
+      : [{ t: "strike", style: x.style }, { t: "strike", style: x.style }];
+    var les2 = { unit: 8 + Math.floor(k2 / 20), name: "Skill: " + x.short + ", level " + tier, say: cap1(x.name) + ". " + TIPS[x.style] + (tier > 1 ? " Level " + tier + "." : ""), drills: dr, tool: tool };
     if (j % 10 === 9) les2.quiz = { rules: (j * 7) % 30, n: 3, after: true };
     else if (j % 25 === 4) les2.quiz = { teases: side === "twins" ? "atTwin" : "atSam", from: j % 14, n: 3, after: true };
     out.push(les2);
@@ -550,8 +549,8 @@ var EXAM = {
   name: "The Tormenting Sibling Exam",
   hello: { twins: "So. Grandma Rose says you've finished all forty lessons. Fine. If you two are going to torment your brother, you'll do it properly. Safely, and never cruelly. This is the Tormenting Sibling Exam. Pass it, and you get your official Tormenting License.",
     samual: "So. Uncle Rex says you've finished all forty lessons. Of course he does. Fine. If you're going to torment your sisters, you'll do it properly. Safely, and never cruelly. This is the Tormenting Sibling Exam. Pass it, and you get your official Tormenting License." },
-  drills: [{ t: "sneak", steps: 8, creaks: 0.4, speed: 1.2 }, { t: "strike", style: "timing", speed: 1.25 }, { t: "strike", style: "tap", speed: 1.25 }, { t: "strike", style: "aim", len: 5, speed: 1.2 },
-    { t: "strike", style: "hold", speed: 1.25 }, { t: "strike", style: "hold", name: "Measure", speed: 1.2 }, { t: "strike", style: "aim", lr: true, name: "Stir", speed: 1.2 }, { t: "strike", style: "timing", name: "Heat", speed: 1.2 }],
+  drills: [{ t: "sneak", steps: 8, creaks: 0.4 }, { t: "strike", style: "timing" }, { t: "strike", style: "tap" }, { t: "strike", style: "aim", len: 5 },
+    { t: "strike", style: "hold" }, { t: "strike", style: "hold", name: "Measure" }, { t: "strike", style: "aim", lr: true, name: "Stir" }, { t: "strike", style: "timing", name: "Heat" }],
   quiz: { teases: 3, rules: 6 },
   pass: { twins: "Well. I'm a little impressed. Here is your official Tormenting License, girls. Safe pranks only, nothing cruel, and you stop when someone really says stop. Now go. Your brother is somewhere in this house. And I didn't say that.",
     samual: "Well. I'm a little impressed. Here is your official Tormenting License, Samuel. Safe pranks only, nothing cruel, and you stop when someone really says stop. Now go. Your sisters are giggling upstairs. And I didn't say that." },
@@ -736,13 +735,13 @@ var TUTORIAL = [
   { title: "Doing the prank: holding", hear: [["ding", "the ding. Let go"]], drill: { t: "strike", style: "hold" }, lines: ["The last kind is holding. Press Space and keep it down. The tone climbs. Let go when you hear the ding.", "With a touch screen or a mouse, press Space: do it once to start, and once more to stop."] },
   { title: "Teasing", tease: true, lines: ["Some missions are a tease-off. Someone teases you, and you choose a comeback with 1, 2 or 3. The best comeback turns their own words around. The first to get two points wins.", "Try it here."] },
   { title: "The lab, the doorbell and bedtime", hear: [["doorbell", "the doorbell. Press D"], ["tiptoe", "footsteps sneaking up on you"]], lines: ["The science lab is in the basement. Press L there to mix two things into something new. It has three small jobs: hold, stir with Left and Right, and timing. You just learned them all.", "When the doorbell rings, a robot has come to sell things. Press D to answer it.", "In your own bedroom, press Z to sleep. When the game says someone is right beside your bed, press Space to catch them."] },
-  { title: "Make the game fit you", lines: ["In Settings, press 7 on the home page, you can change how hard the game is, how fast people talk, large text, high contrast, the pictures, and every sound.", "During a prank, R repeats what to do, S says how it is going, and Escape stops, and gives you back what you used.", "That's everything. You are ready! Press N to finish and play."] }
+  { title: "Make the game fit you", lines: ["In Settings, press 7 on the home page, you can change how hard the game is, how fast people talk, large text, high contrast, the pictures, and every sound.", "Drills have no timer, so take as long as you like. If you want one, press T during a drill to turn it on or off.", "During a prank, R repeats what to do, S says how it is going, and Escape stops, and gives you back what you used.", "That's everything. You are ready! Press N to finish and play."] }
 ];
 var HELP = "Sibling Torment is a game about twin sisters, Alice and Amy, who are 13, and their big brother Samuel, who is 25. They live in a huge mansion, and they never, ever stop pranking each other, in fun and never to be mean. Play as one of the twins and torment Samuel, or play as Samuel and torment his sisters.\n\n" +
   "New here? Press T on the home page for the tutorial. It teaches the whole game, one small step at a time.\n\n" +
   "How hard: the game starts on Easy. On Easy, every mission stays short and gentle, there is lots of time, every room has a Next step button (press N) that does the next thing your mission needs, and you may play missions without any lessons. For more of a challenge, choose Normal or Hard in Settings.\n\n" +
   "The Daily Quest: press Q on the home page. Every day brings a new quest in three parts, with points, coins and a surprise for your bag. It keeps your place all day, and your mission waits for you. Finish quests day after day to build a streak. Every seventh day in a row gives extra coins.\n\n" +
-  "On Normal and Hard, first earn your Tormenting License. On Easy, lessons are just for fun, and every lesson you finish is passed: nobody catches you, and if an answer is not right, you hear why and choose again. The twins learn from Grandma Rose in the Twins' Secret Clubhouse on the third floor, and Samuel learns from Uncle Rex in the Big Brother Academy in the basement. Pass the first 40 lessons: sneaking, timing, quick fingers, aiming by ear, steady hands, lab work, comebacks and the Prank Rules. Then Mom gives the Tormenting Sibling Exam. Pass it with 70 or more, and you may play the missions.\n\n" +
+  "On Normal and Hard, first earn your Tormenting License. On Easy, lessons are just for fun, and every lesson you finish is passed: nobody catches you, and if an answer is not right, you hear why and choose again. Every drill runs at normal speed, in every lesson, with no timer. If you would like a timer, press T during a drill, or choose one in Settings or on the lessons page: 60, 30 or 15 seconds for each drill. The twins learn from Grandma Rose in the Twins' Secret Clubhouse on the third floor, and Samuel learns from Uncle Rex in the Big Brother Academy in the basement. Pass the first 40 lessons: sneaking, timing, quick fingers, aiming by ear, steady hands, lab work, comebacks and the Prank Rules. Then Mom gives the Tormenting Sibling Exam. Pass it with 70 or more, and you may play the missions.\n\n" +
   "There are 2000 missions and 1000 lessons for each side. After the license, a new skill lesson opens for about every two missions: learn a skill, then try it out on your sibling. The home page always says what comes next.\n\n" +
   "The Prank Rules: anything goes, food, animals, slime, liquids, solids, make-believe, as long as it is safe and in fun, never mean. A good prank washes off, peels off or is just silly. Animals must always be safe and happy. Nobody touches a cane, glasses or medicine; nothing on the stairs or near the eyes; nothing that is not food goes in food; no faking an emergency; no teasing about who someone is; and when someone really says stop, you stop.\n\n" +
   "Each mission gives you a goal. Walk from room to room, take the stairs or the talking elevator, and search every spot. There are over sixty tools: feathers, whipped cream, shaving cream, cold water, food coloring, makeup, shampoo, toy mice, cream pies, cold spaghetti, jello, popcorn, green slime, glow slime, water balloons, bubble wrap, a hundred rubber ducks, a hundred balloons, and animal friends like Biscuit the puppy, Mittens the cat, Pickles the parrot and Gus the goose. Animal friends and make-believe tools are never used up.\n\n" +
