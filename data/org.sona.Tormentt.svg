@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>Tormentt</title>
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="#3b1a6e"/>
+  <path d="M40 214 L40 110 L128 52 L216 110 L216 214 Z" fill="#f4ecff" stroke="#ffffff" stroke-width="4"/>
+  <rect x="108" y="160" width="40" height="54" rx="6" fill="#6d28d9"/>
+  <rect x="62" y="124" width="30" height="30" rx="4" fill="#ffd60a"/>
+  <rect x="164" y="124" width="30" height="30" rx="4" fill="#ffd60a"/>
+  <path d="M150 20 C170 40 196 44 214 34 C204 58 188 70 168 70 C190 76 204 92 206 110 C186 94 166 90 150 96 Z" fill="#ffffff" stroke="#e0d0ff" stroke-width="3"/>
+  <circle cx="72" cy="186" r="16" fill="#ff6fb1"/><circle cx="58" cy="174" r="10" fill="#ff6fb1"/><circle cx="86" cy="172" r="10" fill="#ff6fb1"/>
+</svg>
