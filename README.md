@@ -11,11 +11,13 @@ Public License, version 3 or later (see LICENSE).
 
 ## The mansion
 
-Fifty rooms on four floors, and you walk between them:
+Fifty-three rooms on four floors, and you walk between them:
 
 - The ground floor: the porch, the living room, the dining room, the kitchen, the den, the
-  office, the library, the music room and a half bath.
-- The basement: the science lab.
+  office, the library, the music room, the Media Center and a half bath.
+- The basement: the science lab, and the Big Brother Academy, where Samual takes lessons.
+- The third floor hides the Twins' Secret Clubhouse behind a bookcase, where the twins take
+  lessons.
 - The second and third floors: twenty bedrooms, each with its own bathroom. That is twenty
   and a half bathrooms in all. Samual's, Alice's, Amy's and Mom and Dad's rooms, and sixteen
   guest rooms: the Rocket Room, the Pirate Room, the Attic Room and more.
@@ -45,6 +47,25 @@ means a squeaky floorboard: step around it. Then do the prank: each tool has its
 tapping, aiming or holding. Get caught, and you can talk your way out with a tease-off: they
 tease you, and you pick the comeback. The best comebacks turn the tease right around.
 
+## Lessons
+
+- The twins learn from Grandma Rose, the greatest prankster of her day, in the Twins' Secret
+  Clubhouse. A sign on the door says No Brothers Allowed, in print and in braille.
+- Samual learns from Uncle Rex, Mom's big brother, who has pranked her for thirty years, in the
+  Big Brother Academy in the basement.
+- Nine lessons each: sneaking (past Samual's sharp ears, or past the twins' eyes), squeaky
+  floorboards, timing, quick fingers, aiming by ear, steady hands, lab work, the perfect
+  comeback, and a final exam. Every drill is played for real, with no one to catch you. Pass
+  with 60 or more; the first pass gives 100 points and a gift for your bag.
+- Choose Lessons (key 9) on the home page, or walk to the room.
+
+## The Media Center
+
+A home theater with surround speakers, game consoles, a popcorn machine and a karaoke stage.
+It has a jukebox with every tune in the game, a sound library where you hear every sound and
+learn what it means, and replays of your latest pranks. Key 0 on the home page, or walk there.
+Your target may be found there too, playing video games.
+
 ## Levels, goals and saving
 
 - 150 levels in ten chapters, each with a mission: a tool to use, something cold or messy, a
@@ -63,8 +84,8 @@ surprise to prank with. But no matter the day, they will torment each other.
 
 ## Voices and sounds
 
-- Each character has a voice of their own: Alice, Amy, Samual, Mom, and Wiggins the butler,
-  who tells the story. On Linux and Windows they are Piper AI voices, which run on your own
+- Each character has a voice of their own: Alice, Amy, Samual, Mom, Grandma Rose, Uncle Rex,
+  and Wiggins the butler, who tells the story. On Linux and Windows they are Piper AI voices, which run on your own
   computer; each is downloaded the first time (about 60 MB). You choose each voice in
   Settings. On Android they are your phone's voices, each with its own pitch.
 - Every sound is made by the game and kept uncompressed, as 24-bit, 48,000 Hz stereo WAV:
@@ -75,8 +96,8 @@ surprise to prank with. But no matter the day, they will torment each other.
 
 - Escape goes back. F1 is help. F2 turns the app voice for menus on or off, F3 the sound
   effects, F4 the room sounds.
-- Home: number keys 1 to 8.
-- In a room: P prank, T tease, L the lab or the bookshelves, W walk, B your bag, M the
+- Home: number keys 1 to 9, and 0 for the Media Center.
+- In a room: P prank, T tease, L the lab, the bookshelves, the Media Center or a lesson, W walk, B your bag, M the
   mission, and the number keys search.
 - In a prank or the lab: Up arrow steps, Left and Right arrow step around (or answer a beep),
   Space does it (hold it for holding), R repeats the instructions, S tells the status.

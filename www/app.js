@@ -41,8 +41,8 @@ function playBuf(buffer, vol, pan, loop) {
   if (pan && a.createStereoPanner) { const p = a.createStereoPanner(); p.pan.value = Math.max(-1, Math.min(1, pan)); node = node.connect(p); }
   node.connect(a.destination); src.start(); src.gainNode = g; return src;
 }
-function play(name, pan, vol) { if (!S.sounds || TEST) return; playBuf(getBuf(name), (vol === undefined ? 1 : vol) * S.volume / 100, pan); }
-function music(name) { if (!S.music || TEST || !name) return; if (musicSrc) { try { musicSrc.stop(); } catch (e) { /* done */ } } musicSrc = playBuf(getBuf(name), 0.8 * S.volume / 100, 0); }
+function play(name, pan, vol, force) { if ((!S.sounds && !force) || TEST) return; playBuf(getBuf(name), (vol === undefined ? 1 : vol) * S.volume / 100, pan); }
+function music(name, force) { if ((!S.music && !force) || TEST || !name) return; if (musicSrc) { try { musicSrc.stop(); } catch (e) { /* done */ } } musicSrc = playBuf(getBuf(name), 0.8 * S.volume / 100, 0); }
 function ambience(name, level) {
   if (TEST) return; const a = audio(); if (!a) return;
   const target = S.ambience && name ? (level === undefined ? 1 : level) * S.ambVolume / 40 : 0;
@@ -118,10 +118,10 @@ const booth = (() => {
 function run(evs) {
   for (const e of evs || []) {
     if (e.hush) { booth.stop(); hush(); }
-    if (e.sound) play(e.sound, e.pan, e.vol);
+    if (e.sound) play(e.sound, e.pan, e.vol, e.force);
     if (e.tone !== undefined) windTone(e.tone);
     if (e.amb !== undefined) ambience(e.amb, e.level);
-    if (e.music) music(e.music);
+    if (e.music) music(e.music, e.force);
     if (e.say) { if (e.who === "help") say(e.say, e.urgent, e.force); else booth.add(e.say, e.who, e.urgent); }
     if (e.quit) { persist(); host.call("quit", {}).catch(() => {}); }
   }
@@ -209,6 +209,10 @@ window.appSelfTest = async () => {
     await wait(20);
   }
   await wait(1500); must(G.page.id === "complete", "level 1 complete: " + G.page.id); await shot("t4-complete");
+  act("home"); click(/^9\. Lessons/); click(/^4\. Quick fingers/); must(G.live, "a live lesson"); await wait(300); await shot("t5-lesson");
+  for (let i = 0; i < 3000 && G.live; i++) { const L = G.live; if (L.strike && L.phase === "strike" && L.strike.go) run(TM.key(G, "space")); await wait(20); }
+  await wait(1200); must(G.page.id === "lessondone" && G.P.lessons.twins[3] >= 0.6, "passed a lesson: " + G.page.id);
+  act("home"); click(/^0\. The Media Center/); click(/^1\. The jukebox/); click(/Christmas tune/); await shot("t6-media");
   for (const a of ["home", "chapters", "daily", "bag", "family", "help", "settings", "home"]) act(a);
   must(localStorage.getItem(KEY), "saved");
   return "OK level " + G.P.unlocked + ", " + G.P.points + " points";

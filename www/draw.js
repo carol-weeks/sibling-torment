@@ -12,7 +12,8 @@ var LOOK = {
   den: { wall: [0.72, 0.55, 0.4], floor: [0.45, 0.25, 0.2] }, office: { wall: [0.8, 0.85, 0.82], floor: [0.35, 0.4, 0.5] },
   library: { wall: [0.45, 0.3, 0.22], floor: [0.5, 0.15, 0.15] }, music: { wall: [0.25, 0.22, 0.4], floor: [0.55, 0.38, 0.25] },
   bathroom: { wall: [0.75, 0.9, 0.95], floor: [0.92, 0.92, 0.95] }, lab: { wall: [0.85, 0.9, 0.85], floor: [0.6, 0.62, 0.65] },
-  bedroom: { wall: [0.85, 0.8, 0.92], floor: [0.7, 0.6, 0.75] }
+  bedroom: { wall: [0.85, 0.8, 0.92], floor: [0.7, 0.6, 0.75] }, media: { wall: [0.12, 0.1, 0.2], floor: [0.35, 0.1, 0.15] },
+  clubhouse: { wall: [0.98, 0.8, 0.9], floor: [0.7, 0.5, 0.35] }, academy: { wall: [0.6, 0.62, 0.58], floor: [0.45, 0.35, 0.25] }
 };
 var HCOL = { newyear: [GOLD, [0.8, 0.8, 0.85]], valentine: [[0.95, 0.4, 0.6], RED], stpatrick: [GREEN, GOLD], aprilfools: [[1, 0.6, 0.1], [0.4, 0.6, 1]], easter: [[0.75, 0.6, 0.95], [0.6, 0.9, 0.7]],
   mothers: [[1, 0.6, 0.75], [0.95, 0.9, 0.4]], fathers: [[0.2, 0.35, 0.7], [0.6, 0.6, 0.65]], halloween: [[1, 0.5, 0.05], INK], thanksgiving: [[0.8, 0.4, 0.1], [0.75, 0.55, 0.2]], christmas: [RED, GREEN] };
@@ -28,6 +29,9 @@ function furniture(p, type, w, h, fy) {
     case "bathroom": p.rect(w * 0.55, fy - 70 * s, 260 * s, 70 * s, WHITE); p.rect(w * 0.1, fy - 110 * s, 80 * s, 110 * s, WHITE); p.rect(w * 0.1 + 10 * s, fy - 220 * s, 60 * s, 90 * s, [0.7, 0.85, 0.95]); break;
     case "lab": p.rect(w * 0.3, fy - 90 * s, w * 0.5, 16 * s, [0.3, 0.3, 0.35]); [[0.35, [0.3, 0.8, 0.4]], [0.45, [0.8, 0.3, 0.8]], [0.55, [0.3, 0.5, 0.95]], [0.65, [0.95, 0.6, 0.2]]].forEach(function (b) { p.rect(w * b[0], fy - 140 * s, 30 * s, 50 * s, b[1]); p.rect(w * b[0] + 10 * s, fy - 160 * s, 10 * s, 22 * s, [0.8, 0.85, 0.9]); }); p.circle(w * 0.85, fy - 150 * s, 18 * s, RED); break;
     case "porch": p.rect(0, fy - 150 * s, w, 10 * s, WHITE); for (var q = 0; q < 12; q++) p.rect(q * w / 12, fy - 150 * s, 8 * s, 150 * s, WHITE); p.rect(w * 0.55, fy - 110 * s, 200 * s, 14 * s, brown); p.line(w * 0.56, fy - 230 * s, w * 0.56, fy - 110 * s, [0.5, 0.5, 0.5], 3); p.line(w * 0.55 + 196 * s, fy - 230 * s, w * 0.55 + 196 * s, fy - 110 * s, [0.5, 0.5, 0.5], 3); break;
+    case "media": p.rect(w * 0.15, 50 * s, w * 0.7, 170 * s, [0.2, 0.3, 0.6]); p.rect(w * 0.17, 60 * s, w * 0.66, 150 * s, [0.4, 0.7, 0.95]); for (var r = 0; r < 4; r++) p.rect(w * 0.25 + r * w * 0.13, fy - 60 * s, w * 0.1, 60 * s, [0.5, 0.1, 0.15]); p.rect(w * 0.88, fy - 140 * s, 50 * s, 140 * s, RED); p.rect(w * 0.88, fy - 160 * s, 50 * s, 30 * s, [1, 1, 0.8]); break;
+    case "clubhouse": for (var c2 = 0; c2 < 10; c2++) p.circle(w * (0.05 + c2 * 0.1), 50 * s + (c2 % 2) * 10 * s, 6 * s, [[1, 0.9, 0.3], [1, 0.5, 0.7], [0.5, 0.8, 1]][c2 % 3]); p.rect(w * 0.3, 90 * s, w * 0.4, 110 * s, [0.15, 0.3, 0.2]); p.text("NO BROTHERS ALLOWED", w * 0.5, 150 * s, 22 * s, WHITE, "center"); p.circle(w * 0.15, fy - 30 * s, 40 * s, [0.6, 0.3, 0.8]); p.circle(w * 0.6, fy - 30 * s, 40 * s, [0.2, 0.7, 0.6]); break;
+    case "academy": p.rect(w * 0.3, 80 * s, w * 0.4, 120 * s, [0.1, 0.15, 0.12]); p.text("BIG BROTHER ACADEMY", w * 0.5, 145 * s, 22 * s, WHITE, "center"); p.rect(w * 0.08, fy - 150 * s, 60 * s, 12 * s, [0.5, 0.4, 0.3]); p.poly([[w * 0.08 + 15 * s, fy - 150 * s], [w * 0.08 + 45 * s, fy - 150 * s], [w * 0.08 + 38 * s, fy - 190 * s], [w * 0.08 + 22 * s, fy - 190 * s]], GOLD); break;
     default: p.rect(w * 0.5, fy - 80 * s, 300 * s, 80 * s, [0.95, 0.95, 1]); p.rect(w * 0.5, fy - 130 * s, 40 * s, 130 * s, brown); p.rect(w * 0.5 + 40 * s, fy - 100 * s, 70 * s, 30 * s, WHITE); p.rect(w * 0.1, fy - 150 * s, 100 * s, 150 * s, brown);
   }
 }
@@ -46,15 +50,16 @@ function decorate(p, hol, w, h) {
   if (hol === "christmas") { p.poly([[w * 0.92, h * 0.35], [w * 0.99, h * 0.8], [w * 0.85, h * 0.8]], GREEN); p.circle(w * 0.92, h * 0.34, 7 * s, GOLD); }
 }
 function person(p, id, x, fy, s, look) {
-  var col = { alice: [0.62, 0.36, 0.86], amy: [0.1, 0.68, 0.66], samual: [0.95, 0.55, 0.15] }[id] || [0.5, 0.5, 0.5], tall = id === "samual" ? 1.15 : 1;
+  var col = { alice: [0.62, 0.36, 0.86], amy: [0.1, 0.68, 0.66], samual: [0.95, 0.55, 0.15], grandma: [0.8, 0.3, 0.45], uncle: [0.25, 0.45, 0.3] }[id] || [0.5, 0.5, 0.5], tall = id === "samual" || id === "uncle" ? 1.15 : 1;
   var hy = fy - 170 * s * tall;
   p.rect(x - 9 * s, fy - 70 * s * tall, 7 * s, 70 * s * tall, [0.2, 0.25, 0.45]); p.rect(x + 2 * s, fy - 70 * s * tall, 7 * s, 70 * s * tall, [0.2, 0.25, 0.45]);
   p.rect(x - 20 * s, hy + 22 * s, 40 * s, 82 * s * tall, col);
   p.circle(x, hy, 22 * s, SKIN);
   if (id === "samual") { p.rect(x - 18 * s, hy - 6 * s, 36 * s, 10 * s, INK); p.line(x + 22 * s, hy + 60 * s, x + 50 * s, fy, WHITE, 4 * s); p.line(x + 46 * s, fy - 14 * s, x + 50 * s, fy, RED, 4 * s); p.rect(x - 22 * s, hy - 24 * s, 44 * s, 10 * s, [0.35, 0.2, 0.1]); }
+  else if (id === "grandma" || id === "uncle") { p.circle(x - 6 * s, hy - 3 * s, 3 * s, INK); p.circle(x + 6 * s, hy - 3 * s, 3 * s, INK); if (id === "grandma") { p.circle(x, hy - 22 * s, 14 * s, [0.85, 0.85, 0.9]); p.ring(x - 7 * s, hy - 3 * s, 6 * s, INK, 1.5); p.ring(x + 7 * s, hy - 3 * s, 6 * s, INK, 1.5); } else { p.rect(x - 22 * s, hy - 24 * s, 44 * s, 8 * s, [0.3, 0.3, 0.3]); p.rect(x - 10 * s, hy + 8 * s, 20 * s, 6 * s, [0.35, 0.2, 0.1]); } }
   else { p.circle(x - 6 * s, hy - 3 * s, 3 * s, INK); p.circle(x + 6 * s, hy - 3 * s, 3 * s, INK); p.rect(x - 24 * s, hy - 22 * s, 48 * s, 12 * s, id === "alice" ? [0.85, 0.65, 0.2] : [0.45, 0.25, 0.1]); p.circle(x + (id === "alice" ? 26 : -26) * s, hy - 6 * s, 9 * s, id === "alice" ? [0.85, 0.65, 0.2] : [0.45, 0.25, 0.1]); }
   if (look) { p.ring(x, hy - 50 * s, 12 * s, GOLD, 3); p.circle(x, hy - 50 * s, 5 * s, INK); }
-  p.text(id === "samual" ? "Samual" : id === "alice" ? "Alice" : "Amy", x, fy + 22 * s, 18 * s, WHITE, "center");
+  p.text({ samual: "Samual", alice: "Alice", amy: "Amy", grandma: "Grandma Rose", uncle: "Uncle Rex" }[id] || "", x, fy + 22 * s, 18 * s, WHITE, "center");
 }
 function bar(p, x, y, w, label, v, c, s) { p.text(label, x, y - 6 * s, 16 * s, WHITE); p.rect(x, y, w, 14 * s, [0.15, 0.15, 0.2]); p.rect(x, y, w * Math.max(0, Math.min(1, v)), 14 * s, c); }
 function scene(p, sc, w, h, contrast) {
@@ -69,7 +74,7 @@ function scene(p, sc, w, h, contrast) {
   if (!L) return;
   var bx = w * 0.6, by = h * 0.12;
   if (L.lab) { ["Measure", "Stir", "Heat"].forEach(function (n, i) { p.text(n + (L.q[i] !== undefined ? ": " + Math.round(L.q[i] * 100) + "%" : ""), w * 0.05, by + 50 * s + i * 26 * s, 18 * s, i === L.step ? GOLD : WHITE); }); }
-  else {
+  else if (L.need) {
     bar(p, bx, by + 20 * s, w * 0.35, "Suspicion", L.susp, L.susp > 0.75 ? RED : L.susp > 0.5 ? [1, 0.6, 0.1] : GREEN, s);
     bar(p, bx, by + 66 * s, w * 0.35, "Steps: " + L.steps + " of " + L.need, L.steps / L.need, [0.3, 0.6, 1], s);
     if (L.cover) for (var k = 1; k <= 3; k++) p.ring(w * 0.78, fy - 200 * s, 18 * s * k, [1, 1, 1], 2);
