@@ -61,7 +61,7 @@ function person(p, id, x, fy, s, look) {
   if (look) { p.ring(x, hy - 50 * s, 12 * s, GOLD, 3); p.circle(x, hy - 50 * s, 5 * s, INK); }
   p.text({ samual: "Samuel", alice: "Alice", amy: "Amy", grandma: "Grandma Rose", uncle: "Uncle Rex", mom: "Mom" }[id] || "", x, fy + 22 * s, 18 * s, WHITE, "center");
 }
-function bar(p, x, y, w, label, v, c, s) { p.text(label, x, y - 6 * s, 16 * s, WHITE); p.rect(x, y, w, 14 * s, [0.15, 0.15, 0.2]); p.rect(x, y, w * Math.max(0, Math.min(1, v)), 14 * s, c); }
+function bar(p, x, y, w, label, v, c, s) { p.rect(x - 10 * s, y - 26 * s, w + 20 * s, 46 * s, INK); p.text(label, x, y - 6 * s, 16 * s, WHITE); p.rect(x, y, w, 14 * s, [0.15, 0.15, 0.2]); p.rect(x, y, w * Math.max(0, Math.min(1, v)), 14 * s, c); }
 function scene(p, sc, w, h, contrast) {
   if (!sc) return;
   var look = LOOK[sc.type] || LOOK.bedroom, s = h / 480, fy = h * 0.82;
@@ -74,6 +74,12 @@ function scene(p, sc, w, h, contrast) {
   sc.people.forEach(function (pp, i) { person(p, pp.id, w * pp.x, fy, s, L && i > 0 && L.look); });
   p.rect(0, 0, w, 34 * s, [0, 0, 0]); p.text(sc.name, 12 * s, 24 * s, 20 * s, contrast ? [1, 0.87, 0] : WHITE);
   if (!L) return;
+  if (L.cue) { // what to do right now: words in a black box, with an arrow
+    var cc = L.cue.go ? [0.55, 1, 0.55] : [1, 0.75, 0.35];
+    p.rect(w * 0.03, h * 0.88, w * 0.94, h * 0.11, INK); p.text(L.cue.text, w * 0.5, h * 0.955, 30 * s, cc, "center");
+    if (L.cue.arrow !== undefined) { var ax = w * 0.5 + L.cue.arrow * w * 0.2, ay = h * 0.55, d = L.cue.arrow, z = 46 * s;
+      p.circle(ax, ay, z * 1.35, INK); p.poly(d ? [[ax + d * z, ay], [ax - d * z * 0.6, ay - z * 0.8], [ax - d * z * 0.6, ay + z * 0.8]] : [[ax, ay - z], [ax - z * 0.8, ay + z * 0.6], [ax + z * 0.8, ay + z * 0.6]], cc); }
+  }
   var bx = w * 0.6, by = h * 0.12;
   if (L.lab) { ["Measure", "Stir", "Heat"].forEach(function (n, i) { p.text(n + (L.q[i] !== undefined ? ": " + Math.round(L.q[i] * 100) + "%" : ""), w * 0.05, by + 50 * s + i * 26 * s, 18 * s, i === L.step ? GOLD : WHITE); }); }
   else if (L.need) {

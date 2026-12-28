@@ -10,6 +10,18 @@ For Windows, Linux and Android. (It was called Tormentt before version 2.0.0.)
 Copyright (C) 2026 Carol and Josh (jhdrummer3). Free software under the GNU Affero General
 Public License, version 3 or later (see LICENSE).
 
+## New here? The tutorial, and Easy
+
+- **The tutorial** (press T on the home page): fourteen small steps that teach the whole game, with
+  practice for every skill. Nothing in it can be failed, you can hear every sound first, and it
+  keeps your place. It is written for blind and sighted players alike.
+- **Easy** is how the game starts. Every one of the 2000 missions stays short and gentle, with
+  lots of time. In every room, the first button says **Next step** (press N) and does the next
+  thing your mission needs. No lessons are needed first.
+- **For players who watch the screen**, the picture says in large words what to do at that
+  moment, such as "step now" or "freeze", with an arrow for the left and right keys.
+- For more of a challenge, choose Normal or Hard in Settings. The license rules below are for those.
+
 ## The Tormenting License, and 1000 lessons each
 
 Nobody may torment anybody without a Tormenting License, and each side earns its own.
@@ -108,8 +120,8 @@ made by the game and kept uncompressed, as 24-bit, 48,000 Hz stereo WAV.
 
 - Escape goes back. F1 is help. F2 turns the app voice for menus on or off, F3 the sound effects,
   F4 the room sounds.
-- Home: number keys 1 to 9, and 0 for the Media Center.
-- In a room: P prank, T tease, D answer the door, Z sleep (in your own bed), W walk (and E in
+- Home: T for the tutorial, number keys 1 to 9, and 0 for the Media Center.
+- In a room: N next step (on Easy), P prank, T tease, D answer the door, Z sleep (in your own bed), W walk (and E in
   the walk list for the elevator), B your bag, M the mission, L the lab, the bookshelves, the
   Media Center or a lesson, and the number keys search.
 - In a prank, a lesson or a job: Up arrow steps, Left and Right arrow step around (or answer a

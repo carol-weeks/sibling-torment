@@ -444,17 +444,27 @@ async function selfTest(w) {
   const press = re => { const b = w.widgets.find(x => x instanceof Gtk.Button && re.test(x.get_label())); must(b, "button " + re + " on " + w.view.id); b.clicked(); };
   const calls = parseInt(GLib.getenv("BP_SELFTEST_CALLS") || "0", 10);
   const fast = () => { if (!calls) w.booth.stop(); };
+  must(w.S.level === "easy", "starts on Easy");
   press(/Make a new player/); w.entries.name.set_text("Test Kid"); press(/Start playing/); must(G.P && G.P.name === "Test Kid", "player made"); await shot("l1-home");
+  const livePlay = async () => { let last = 0; for (let i = 0; i < 60000 && G.live; i++) { const L = G.live, s = L.strike; fast();
+      if (L.phase === "sneak") { if (L.creak) w.run(TM.key(G, L.creak < 0 ? "right" : "left")); else if (((L.mode === "ears" && L.cover && L.coverEnd - L.t > 0.15) || (L.mode === "eyes" && !L.look && L.lookAt - L.t > 0.2)) && L.t - last > 0.3) { last = L.t; w.run(TM.key(G, "up")); } }
+      if (s && !s.done && L.phase === "strike") { if (s.style === "timing" && s.t - s.wait >= s.T) w.run(TM.key(G, "space")); if (s.style === "tap" && s.go) w.run(TM.key(G, "space")); if (s.style === "aim" && s.cue && s.t - s.cue.at > 0.1) w.run(TM.key(G, s.cue.dir < 0 ? "left" : s.cue.dir > 0 ? "right" : "up")); if (s.style === "hold") { if (!s.holding) w.run(TM.key(G, "space")); else if (s.t - s.h0 >= s.fill) w.run(TM.key(G, "spaceUp")); } }
+      if (s && s.cue && !w.cueShot) { w.cueShot = true; await shot("l0-arrow"); }
+      await pause(12); } for (let i = 0; i < 3000 && G.live; i++) { fast(); await pause(20); } };
+  // The tutorial, and mission 1 on Easy, pressing only the highlighted button, as a new player would.
+  const hot = () => { const i = w.view.items.findIndex(x => x.main); must(i >= 0, "a highlighted button on " + w.view.id); if (!w.view.live) must(w.win.get_focus() === w.widgets[i], "the highlighted button has the focus on " + w.view.id); w.widgets[i].clicked(); };
+  hot(); must(w.view.id === "tutorial0", "the tutorial opens"); await shot("l0-tutorial");
+  for (let i = 0; i < 80 && /^tutorial/.test(w.view.id); i++) { hot(); fast(); if (G.live) { const st = G.live.tut; for (let k = 0; k < 400 && G.live && G.live.phase === "intro"; k++) { fast(); await pause(12); } await shot("l0-practice" + st); await livePlay(); } }
+  must(G.P.tutorial.done && w.view.id === "room", "tutorial finished: " + w.view.id); await shot("l0-easyroom");
+  for (let i = 0; i < 20 && w.view.id !== "complete"; i++) { hot(); fast(); if (G.live) await livePlay(); }
+  must(w.view.id === "complete" && G.P.unlocked === 2, "mission 1 on Easy, by the Next step button: " + w.view.id);
+  w.act("home"); G.P.unlocked = 1; G.P.stats.pranks = 0; w.S.level = "normal"; w.act("home");
   // No tormenting without a license: lesson 1 through the window, then (with the other lessons marked passed) Mom's exam.
   must(!w.widgets.some(x => x instanceof Gtk.Button && /^1\. Play mission/.test(x.get_label())), "levels are locked before the license");
   press(/^1\. Earn your Tormenting License/); must(w.view.live, "lesson 1 is live"); await pause(300); await shot("l1b-lesson");
-  const live = async () => { let last = 0; for (let i = 0; i < 60000 && G.live; i++) { const L = G.live, s = L.strike; fast();
-      if (L.phase === "sneak") { if (L.creak) w.run(TM.key(G, L.creak < 0 ? "right" : "left")); else if (((L.mode === "ears" && L.cover && L.coverEnd - L.t > 0.15) || (L.mode === "eyes" && !L.look && L.lookAt - L.t > 0.2)) && L.t - last > 0.3) { last = L.t; w.run(TM.key(G, "up")); } }
-      if (s && !s.done && L.phase === "strike") { if (s.style === "timing" && s.t - s.wait >= s.T) w.run(TM.key(G, "space")); if (s.style === "tap" && s.go) w.run(TM.key(G, "space")); if (s.style === "aim" && s.cue && s.t - s.cue.at > 0.1) w.run(TM.key(G, s.cue.dir < 0 ? "left" : s.cue.dir > 0 ? "right" : "up")); if (s.style === "hold") { if (!s.holding) w.run(TM.key(G, "space")); else if (s.t - s.h0 >= s.fill) w.run(TM.key(G, "spaceUp")); } }
-      await pause(12); } for (let i = 0; i < 3000 && G.live; i++) { fast(); await pause(20); } };
-  await live(); must(w.view.id === "lessondone" && G.P.lessons.twins[0] >= 0.6, "passed lesson 1: " + w.view.id);
+  await livePlay(); must(w.view.id === "lessondone" && G.P.lessons.twins[0] >= 0.6, "passed lesson 1: " + w.view.id);
   for (let i = 0; i < 60; i++) G.P.lessons.twins[i] = 1;
-  w.act("lessons"); press(/^9\. The Tormenting Sibling Exam/); await live();
+  w.act("lessons"); press(/^9\. The Tormenting Sibling Exam/); await livePlay();
   for (let r = 0; r < 12 && w.view.id === "quiz"; r++) { const c = G.quiz.cur, k = c.kind === "tease" ? c.opts.findIndex(o => o[0] === "good") : (c.r.ok ? 0 : 1); press(new RegExp("^" + (k + 1) + "\\. ")); fast(); if (calls) for (let i = 0; i < 600 && w.booth.busy(); i++) await pause(50); }
   must(G.P.license.twins, "passed the exam: " + w.view.title); await shot("l1c-license");
   press(/^Home: start tormenting/);
