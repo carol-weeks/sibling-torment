@@ -57,6 +57,14 @@ class Speaker {
   }
   send(line) { if (!this.pipe) return; try { this.pipe.write_all(new TextEncoder().encode(line + "\n"), null); } catch (e) { this.pipe = null; } }
   say(text, urgent, rate) { this.send("SAY " + Math.round(175 * (rate || 1)) + " " + (urgent ? 1 : 0) + " " + String(text).replace(/\s+/g, " ")); }
+  // The screen reader says it (on Sona, Linda takes it from the agent speech socket). The helper falls back to the computer voice.
+  reader(text, rate) {
+    return new Promise(res => {
+      if (!this.pipe) { GLib.timeout_add(GLib.PRIORITY_DEFAULT, SILENT ? 10 : 400, () => { res(); return false; }); return; }
+      const id = String(this.next++); this.waiting[id] = res;
+      this.send("READER " + id + " " + Math.round(175 * (rate || 1)) + " " + String(text).replace(/\s+/g, " "));
+    });
+  }
   read(text, rate, pitch) {
     return new Promise(res => {
       if (!this.pipe) { GLib.timeout_add(GLib.PRIORITY_DEFAULT, SILENT ? 10 : 400, () => { res(); return false; }); return; }
@@ -110,6 +118,8 @@ class Sounds {
     if (done) done();
   }
   start(path, vol, done, pan, loop) {
+    // At most 20 sounds at once: the oldest stops for a new one, so there are never more players than that.
+    if (this.playing.size >= 20) this.halt(this.playing.values().next().value);
     const ent = this.player(); if (!ent) { if (done) done(); return null; }
     const pb = ent.pb; ent.done = done || null; ent.loop = !!loop;
     pb.set_property("uri", GLib.filename_to_uri(path, null)); pb.set_property("volume", Math.max(0, Math.min(1.5, vol)));
@@ -188,7 +198,7 @@ function voiceUrl(id) { const m = /^([a-z]{2})_([A-Z]{2})-(.+)-(x_low|low|medium
 class Booth {
   constructor(win) { this.win = win; this.piper = SILENT ? null : findPiper(); this.old = !!this.piper && isOldPiper(this.piper); this.queue = []; this.playing = false; this.token = 0; this.cur = null; this.getting = {}; this.made = new Map(); this.spoken = 0; }
   role(id) { return TM.ROLES.find(r => r.id === id) || TM.ROLES[0]; }
-  usePiper() { return !!this.piper && this.win.S.piper && !SILENT; }
+  usePiper() { return this.voiceKind() === "piper"; }
   model(voice) {
     const m = GLib.build_filenamev([VOICE_DIR, voice + ".onnx"]);
     if (GLib.file_test(m, GLib.FileTest.EXISTS) && GLib.file_test(m + ".json", GLib.FileTest.EXISTS)) return Promise.resolve(m);
@@ -234,21 +244,32 @@ class Booth {
     this.pump();
   }
   busy() { return this.playing || this.queue.length > 0; }
+  // How long a line may take to say, at most. Nothing ever waits longer than this, so a voice that
+  // never says it finished cannot stop the game.
+  limit(text, rate) { return Math.round((2 + String(text).split(/\s+/).length * 0.5 / (rate || 1)) * 1000); }
+  wait(p, ms) { return new Promise(res => { let fin = false; const id = GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => { if (!fin) { fin = true; res("late"); } return false; }); p.then(v => { if (!fin) { fin = true; GLib.source_remove(id); res(v); } }, () => { if (!fin) { fin = true; GLib.source_remove(id); res("failed"); } }); }); }
+  // "piper": the AI voices. "reader": your screen reader says the lines. "system": the computer's voice.
+  voiceKind() { const k = this.win.S.voiceKind; if (SILENT) return "system"; return k === "reader" ? "reader" : k === "system" || !this.piper ? "system" : "piper"; }
   async pump() {
     if (this.playing) return; this.playing = true; const my = this.token;
     while (this.queue.length && my === this.token) {
       const item = this.queue.shift(); this.curItem = item; this.win.status(item.text);
+      const r = this.role(item.who), rate = this.win.S.voiceRate * r.rate, kind = this.voiceKind(), lim = this.limit(item.text, rate) + 4000;
       let said = false;
-      if (this.usePiper()) {
-        if (this.queue[0]) this.synth(this.queue[0].text, this.queue[0].who).catch(() => {});
-        try {
-          const path = await this.synth(item.text, item.who);
+      try {
+        if (kind === "piper") {
+          if (this.queue[0]) this.synth(this.queue[0].text, this.queue[0].who).catch(() => {});
+          // A line not made yet (the first time, or while a voice downloads) is said by the computer voice instead of keeping the game waiting.
+          const path = await this.wait(this.synth(item.text, item.who), 6000);
           if (my !== this.token) break;
-          await new Promise(res => { if (!this.win.sounds.ok) { res(); return; } this.curDone = res; this.cur = this.win.sounds.start(path, Math.min(1.2, this.win.S.volume / 75), res); if (!this.cur) res(); });
-          said = true;
-        } catch (e) { if (TEST_AUDIO) log("a voice fell back: " + e); }
-      }
-      if (!said && my === this.token) { const r = this.role(item.who); await this.win.speaker.read(item.text, this.win.S.voiceRate * r.rate, Math.round((r.pitch - 1) * 120)); }
+          if (typeof path === "string" && path !== "late" && path !== "failed") {
+            await this.wait(new Promise(res => { if (!this.win.sounds.ok) { res(); return; } this.cur = this.win.sounds.start(path, Math.min(1.2, this.win.S.volume / 75), res); if (!this.cur) res(); }), lim);
+            said = true;
+          } else if (TEST_AUDIO) log("a voice fell back: " + path);
+        } else if (kind === "reader") { await this.wait(this.win.speaker.reader(item.text, rate), lim); said = true; }
+        if (!said && my === this.token) await this.wait(this.win.speaker.read(item.text, rate, Math.round((r.pitch - 1) * 120)), lim);
+      } catch (e) { log("voice: " + e); }
+      if (this.cur) { const c = this.cur; this.cur = null; this.win.sounds.halt(c); }
       this.spoken++;
     }
     this.cur = null; this.playing = false;
@@ -274,7 +295,7 @@ const LIVE_KEYS = { Up: "up", Down: "down", Left: "left", Right: "right", space:
 class Win {
   constructor(app) {
     this.app = app;
-    this.plat = { name: "linux", piper: false, piperMissing: false, canQuit: true, speakMenusOption: true, speakMenus: !screenReaderRunning() };
+    this.plat = { name: "linux", voiceChoice: true, piper: false, piperMissing: false, canQuit: true, speakMenusOption: true, speakMenus: !screenReaderRunning() };
     this.G = TM.newGame(loadSave(), this.plat); this.S = this.G.S;
     if (SILENT) { this.S.sounds = false; this.S.music = false; this.S.ambience = false; }
     this.speaker = new Speaker(); this.sounds = new Sounds(this); this.booth = new Booth(this);
@@ -383,7 +404,9 @@ class Win {
   tick() {
     if (!this.view || !this.view.live || !this.G.live) { this.timer = 0; return false; }
     const now = GLib.get_monotonic_time(), dt = Math.min(0.1, (now - this.last) / 1e6); this.last = now;
-    this.run(TM.tick(this.G, dt, this.booth.busy()));
+    // An error must never stop the game's clock: it is written to the log, and the game goes on.
+    try { this.run(TM.tick(this.G, dt, this.booth.busy())); }
+    catch (e) { this.errors = (this.errors || 0) + 1; logError(e, "game tick"); if (this.errors > 50) { this.timer = 0; this.say("Sorry, something went wrong. Your progress is saved.", true); return false; } }
     return true;
   }
   onFocus(w) {

@@ -16,7 +16,7 @@
 // G.pv changes whenever the page changes. G.dirty is true when the store should be saved.
 "use strict";
 var TM = (function () {
-var D = TMD, VERSION = "2.0.0", NAME = "Sibling Torment", LEVELS = 2000;
+var D = TMD, VERSION = "2.0.1", NAME = "Sibling Torment", LEVELS = 2000;
 var ROOM = {}; D.ROOMS.forEach(function (r) { ROOM[r.id] = r; });
 var HOL = {}; D.HOLIDAYS.forEach(function (h) { HOL[h.id] = h; });
 
@@ -57,7 +57,7 @@ var CAT_WORDS = { cold: "cold", messy: "messy", tickle: "tickly", sneaky: "sneak
 function catGoal(cat) { return { food: "something to eat", animal: "help from an animal friend", slime: "slime", liquid: "something wet", solid: "something solid", imagination: "something make-believe" }[cat] || "something " + CAT_WORDS[cat]; }
 
 // ---- Settings and players --------------------------------------------------------------------------------------
-var DEFAULTS = { level: "normal", speech: true, speakMenus: null, voicesOn: true, piper: true, voices: {}, phoneVoices: {}, voiceRate: 1, rate: 1,
+var DEFAULTS = { level: "normal", speech: true, speakMenus: null, voicesOn: true, piper: true, voiceKind: "", voices: {}, phoneVoices: {}, voiceRate: 1, rate: 1,
   describe: true, sounds: true, volume: 85, ambience: true, ambVolume: 40, music: true, pictures: true, large: false, contrast: false };
 var DIFF = { easy: { name: "Easy: they notice less, and you have more time", susp: 0.6, speed: 0.85, pts: 0.8 },
   normal: { name: "Normal", susp: 1, speed: 1, pts: 1 }, hard: { name: "Hard: sharp ears, quick eyes and fast timing", susp: 1.35, speed: 1.15, pts: 1.3 } };
@@ -65,6 +65,7 @@ function fillSettings(s) {
   s = s && typeof s === "object" ? s : {};
   for (var k in DEFAULTS) if (!(k in s) || (DEFAULTS[k] !== null && typeof s[k] !== typeof DEFAULTS[k])) s[k] = JSON.parse(JSON.stringify(DEFAULTS[k]));
   if (!DIFF[s.level]) s.level = "normal";
+  if (["piper", "reader", "system"].indexOf(s.voiceKind) < 0) s.voiceKind = s.piper === false ? "system" : "piper";
   D.ROLES.forEach(function (r) { if (!s.voices[r.id]) s.voices[r.id] = r.voice; });
   return s;
 }
@@ -588,8 +589,8 @@ function settingsView(G, b) {
     { t: "choose", label: "How hard", options: Object.keys(DIFF).map(function (k) { return [k, DIFF[k].name]; }), value: S.level, act: "set:level" },
     { t: "check", label: "Characters and the narrator speak", value: S.voicesOn, act: "set:voicesOn" },
     { t: "check", label: "The narrator describes each room you walk into", value: S.describe, act: "set:describe" }];
-  if (pl.piper) items.push({ t: "check", label: "Use the natural AI voices (Piper). Each one downloads the first time, about 60 MB.", value: S.piper, act: "set:piper" });
-  else if (pl.piperMissing) items.push({ t: "text", text: "The natural AI voices (Piper) are not installed, so your computer's voices are used. Run the Linux installer again to add them." });
+  items.push({ t: "choose", label: "The characters' voices", options: (pl.piper ? [["piper", "AI voices (Piper), a different voice for each character. Each downloads the first time, about 60 MB."]] : []).concat([["reader", "Your screen reader's voice"], ["system", pl.name === "android" ? "The phone's voices" : "The computer's voices"]]), value: S.voiceKind === "piper" && !pl.piper ? "system" : S.voiceKind, act: "voicekind" });
+  if (pl.piperMissing) items.push({ t: "text", text: "The natural AI voices (Piper) are not installed, so your computer's voices are used. Run the Linux installer again to add them." });
   D.ROLES.forEach(function (r) {
     if (pl.piper) items.push({ t: "choose", label: r.name + ": voice", options: D.PIPER_VOICES, value: S.voices[r.id], act: "voice:" + r.id });
     else if (pl.phoneVoices && pl.phoneVoices.length) items.push({ t: "choose", label: r.name + ": voice", options: [["", "The phone's own voice"]].concat(pl.phoneVoices), value: S.phoneVoices[r.id] || "", act: "phonevoice:" + r.id });
@@ -1209,6 +1210,7 @@ function act(G, a, value, values) {
     case "settings": go(G, "settings"); return [help("Settings. Changes are saved by themselves.")];
     case "set": S[arg] = !!value; G.dirty = true; return arg === "speech" && !value ? [{ hush: true }] : arg === "voicesOn" && value ? [say("Hello! I'm Wiggins, the butler.")] : [];
     case "setn": S[arg] = +value; G.dirty = true; return arg === "volume" ? [snd("splash")] : arg === "voiceRate" ? [say("This is how fast I talk now.")] : [];
+    case "voicekind": S.voiceKind = value; S.piper = value === "piper"; G.dirty = true; return [{ hush: true }, say(value === "reader" ? "Your screen reader now says everyone's lines." : value === "piper" ? "The AI voices are back." : "These voices now say everyone's lines.")];
     case "voice": S.voices[arg] = value; G.dirty = true; return [say(voiceSample(arg), arg)];
     case "phonevoice": S.phoneVoices[arg] = value; G.dirty = true; return [say(voiceSample(arg), arg)];
     case "room": if (!P.lv) return home(G); if (G.page.id === "visitor") P.lv.visitor = P.lv.visitor; go(G, "room"); return [help(cap(ROOM[P.lv.room].name) + ".")];
