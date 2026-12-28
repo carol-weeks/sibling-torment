@@ -10,6 +10,30 @@ For Windows, Linux and Android. (It was called Tormentt before version 2.0.0.)
 Copyright (C) 2026 Carol and Josh (jhdrummer3). Free software under the GNU Affero General
 Public License, version 3 or later (see LICENSE).
 
+## New here? The tutorial, and Easy
+
+- **The tutorial** (press T on the home page): fourteen small steps that teach the whole game, with
+  practice for every skill. Nothing in it can be failed, you can hear every sound first, and it
+  keeps your place. It is written for blind and sighted players alike.
+- **Easy** is how the game starts. Every one of the 2000 missions stays short and gentle, with
+  lots of time. In every room, the first button says **Next step** (press N) and does the next
+  thing your mission needs. No lessons are needed first.
+- **Lessons on Easy** are gentle too. Every lesson you finish is passed,
+  and if an answer is not right, you hear why and choose again. Mom's exam works the same.
+- **For players who watch the screen**, the picture says in large words what to do at that
+  moment, such as "step now" or "freeze", with an arrow for the left and right keys.
+- **Drills run at normal speed** in every lesson and every level, and have no timer. For a timer on
+  each drill, press T during a drill, or choose 60, 30 or 15 seconds in Settings or on the lessons
+  page. It says when ten seconds are left, S says how long you have, and it shows in the picture.
+- For more of a challenge, choose Normal or Hard in Settings. The license rules below are for those.
+
+## The Daily Quest
+
+Press Q on the home page. Every day brings a new quest in three parts: pranks, a lab creation or a
+book, then a tease-off or a night of catching your sibling. Finishing it gives 300 points, 40 coins
+and a surprise, and every seventh day in a row gives 100 more coins. The quest keeps your place all
+day, and the mission you were in waits for you. On Easy it has the Next step button too.
+
 ## The Tormenting License, and 1000 lessons each
 
 Nobody may torment anybody without a Tormenting License, and each side earns its own.
@@ -108,12 +132,12 @@ made by the game and kept uncompressed, as 24-bit, 48,000 Hz stereo WAV.
 
 - Escape goes back. F1 is help. F2 turns the app voice for menus on or off, F3 the sound effects,
   F4 the room sounds.
-- Home: number keys 1 to 9, and 0 for the Media Center.
-- In a room: P prank, T tease, D answer the door, Z sleep (in your own bed), W walk (and E in
+- Home: T for the tutorial, Q for the Daily Quest, number keys 1 to 9, and 0 for the Media Center.
+- In a room: N next step (on Easy), P prank, T tease, D answer the door, Z sleep (in your own bed), W walk (and E in
   the walk list for the elevator), B your bag, M the mission, L the lab, the bookshelves, the
   Media Center or a lesson, and the number keys search.
 - In a prank, a lesson or a job: Up arrow steps, Left and Right arrow step around (or answer a
-  beep), Space does it (hold it for holding), R repeats the instructions, S tells the status.
+  beep), Space does it (hold it for holding), R repeats the instructions, S tells the status, and in a lesson T turns the drill timer on or off.
 
 Every key also has a button. Works with Linda and Orca on Linux, NVDA, JAWS and Narrator on
 Windows, and TalkBack on Android. Large text, high contrast, and volumes for everything.

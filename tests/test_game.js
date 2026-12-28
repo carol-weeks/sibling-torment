@@ -13,6 +13,8 @@ let fails = 0;
 const must = (ok, what) => { if (!ok) { fails++; console.log("FAIL " + what); } };
 let day = "2026-12-27";
 const G = TM.newGame(null, { today: () => day, canQuit: true });
+must(G.S.level === "easy", "a new game starts on Easy");
+G.S.level = "normal";   // first the whole game on Normal; Easy and the tutorial are checked at the end
 const allEv = [];
 const run = evs => { (evs || []).forEach(e => allEv.push(e)); return evs; };
 run(TM.start(G));
@@ -95,7 +97,7 @@ function tease() {
 }
 const usedTools = ["feather", "whipped", "shaving", "coloring", "water", "ice", "makeup", "shampoo", "mice", "salt", "powder", "alarm"];
 function playLevel(n) {
-  for (let k = 0; k < 40 && !TM.missionReady(G.P, n); k++) { const nl = TM.nextLesson(G.P); takeLesson("lesson:" + nl); must(G.page.id === "lessondone", "lesson " + (nl + 1) + " ended"); }
+  for (let k = 0; k < 40 && !TM.missionReady(G, n); k++) { const nl = TM.nextLesson(G.P); takeLesson("lesson:" + nl); must(G.page.id === "lessondone", "lesson " + (nl + 1) + " ended"); }
   run(TM.act(G, "play:" + n)); must(G.page.id === "room", "mission " + n + " starts in a room: " + G.page.id);
   const d = TM.levelDef(n), g = d.goal;
   for (let guard = 0; guard < 30 && G.page.id !== "complete"; guard++) {
@@ -197,7 +199,7 @@ run(TM.act(G, "walk")); run(TM.act(G, "elevator")); must(G.page.id === "elevator
 const rideEv = run(TM.act(G, "ride:2")); must(rideEv.some(e => e.who === "elevator") && G.page.id === "walk" && G.page.floor === 2, "the elevator talks and goes to the third floor");
 run(TM.act(G, "go:clubhouse")); must(G.P.lv.room === "clubhouse", "walked off the elevator");
 const seen = new Set();
-for (let i = 0; i < 400 && seen.size < D.BOTS.length; i++) {
+for (let i = 0; i < 5000 && seen.size < D.BOTS.length; i++) {
   if (!G.P.lv.visitor) { goTo(i % 2 ? "living" : "kitchen"); continue; }
   const b = G.P.lv.visitor.bot; run(TM.act(G, "door")); must(G.page.id === "visitor", "visitor page"); seen.add(b); G.P.coins += 50;
   for (const it of TM.view(G).items.filter(x => /^(buy|serv):/.test(x.act))) run(TM.act(G, it.act));
@@ -241,5 +243,108 @@ TM.act(G2, "pinok", null, { pin: "0000" }); must(G2.page.id === "pin", "a wrong 
 TM.act(G2, "pinok", null, { pin: "4321" }); must(G2.page.id === "home" && G2.P.unlocked === G.P.unlocked && G2.P.coins === G.P.coins, "signed in with the PIN, progress kept");
 must(G2.P.daily && G2.P.daily.goals.length === 3, "three daily goals");
 console.log("Daily goals: " + G2.P.daily.goals.map(g => g.text + " " + g.have + "/" + g.need).join("; ") + ". Streak " + G2.P.streak + ".");
+
+// The tutorial and Easy, for each character: a new player with no lessons, using only the first (highlighted) button.
+const mainAct = g => { const v = TM.view(g), m = v.items.find(x => x.main); must(m, "a highlighted button on " + v.id); return m ? m.act : "home"; };
+// A clumsy player: steps without listening, and presses keys at random moments.
+function clumsy(g) {
+  for (let i = 0, last = 0; i < 8000 && g.live; i++) {
+    const L = g.live; run(TM.tick(g, 0.05, false)); if (g.live !== L) break;
+    if (["sneak", "strike", "step", "night"].includes(L.phase) && !(L.strike && L.strike.done)) { const c = TM.view(g).scene.live.cue; must(c && c.text, "the picture says what to do in " + L.kind + " " + L.phase); }
+    if (L.kind === "sleep") { if (L.told) run(TM.key(g, "space")); continue; }
+    if (L.t - last < 0.35 && L.t > last) continue; last = L.t;
+    if (L.phase === "sneak") run(TM.key(g, "up"));
+    if (L.strike && !L.strike.done && (L.phase === "strike" || L.phase === "step") && i % 3 === 0) run(TM.key(g, ["space", "left", "right", "spaceUp"][i % 4]));
+  }
+  must(!g.live, "the clumsy player's page ended");
+}
+for (const as of ["alice", "amy", "samual"]) {
+  const E = TM.newGame(null, { today: () => day }); TM.start(E); TM.act(E, "newplayer"); TM.act(E, "newas", as); run(TM.act(E, "create", null, { name: "New", pin: "" }));
+  must(mainAct(E) === "tutorial", "a new player is offered the tutorial first");
+  run(TM.act(E, "tutorial")); let seen = 0;
+  for (let i = 0; i < 80 && /^tutorial/.test(TM.view(E).id); i++) {
+    const v = TM.view(E); seen = Math.max(seen, E.page.step + 1);
+    must(new Set(v.items.filter(x => x.key).map(x => x.key)).size === v.items.filter(x => x.key).length, "no two buttons share a key in tutorial step " + seen);
+    for (const h of v.items.filter(x => /^tuthear/.test(x.act))) must(TM.act(E, h.act).every(e => !e.sound || TS.SOUND_NAMES.includes(e.sound)), "tutorial sound " + h.label);
+    if (E.page.step === 4 && !E.page.tried) { run(TM.act(E, "tutdrill")); run(TM.key(E, "escape")); must(E.page.id === "tutorial" && E.page.step === 4 && !E.live, "Escape leaves a practice"); }
+    run(TM.act(E, mainAct(E))); if (E.live) clumsy(E);
+  }
+  must(seen === D.TUTORIAL.length && E.P.tutorial.done, as + " finished the tutorial: " + seen);
+  must(E.page.id === "room" && E.P.lv.n === 1, "the tutorial leads into mission 1: " + E.page.id);
+  let most = 0;
+  for (let n = 1; n <= TM.LEVELS; n += (process.env.FULL || n < 150 ? 1 : 13)) {
+    if (n > 1) { E.P.unlocked = Math.max(E.P.unlocked, n); run(TM.act(E, "play:" + n)); }
+    let k = 0;
+    for (; k < 60 && E.page.id !== "complete"; k++) {
+      const p = E.page.id;
+      if (p === "caught") { must(false, "nobody is caught on Easy"); run(TM.act(E, "run")); }
+      else if (p === "tease") run(TM.act(E, "comeback:" + (k % 3)));   // any answer at all
+      else run(TM.act(E, mainAct(E)));
+      if (E.live) clumsy(E);
+    }
+    most = Math.max(most, k);
+    must(E.page.id === "complete", as + " on Easy, mission " + n + " (" + TM.levelDef(n).type + ") with only the highlighted button: " + E.page.id);
+    if (E.page.id !== "complete") { E.P.lv = null; E.tease = null; }
+  }
+  must(!Object.keys(E.P.lessons).length && !E.P.license.twins, "no lessons were needed");
+  console.log("Easy as " + as + ": every mission tried was finished with only the highlighted button, at most " + most + " presses. Caught: " + E.P.stats.caught + ".");
+}
+// The Daily Quest: a whole year of them, for each character, with only the highlighted button, and a mission waiting meanwhile.
+for (const as of ["alice", "amy", "samual"]) {
+  let qd = Date.parse("2026-12-28T00:00:00Z"); const iso = () => new Date(qd).toISOString().slice(0, 10), kinds = new Set(), names = new Set(); let most = 0;
+  const E = TM.newGame(null, { today: iso }); TM.start(E); TM.act(E, "newplayer"); TM.act(E, "newas", as); run(TM.act(E, "create", null, { name: "New", pin: "" }));
+  run(TM.act(E, "play:1")); const mission = E.P.lv; run(TM.act(E, "home"));
+  for (let d = 0; d < 366; d++, qd += 864e5) {
+    run(TM.act(E, "home")); run(TM.key(E, "q")); must(E.page.id === "quest" && !E.P.quest.done, "a new quest on " + iso()); names.add(E.P.quest.name); kinds.add(JSON.stringify(E.P.quest.parts));
+    let k = 0; const c0 = E.P.coins;
+    for (; k < 80 && E.page.id !== "questdone"; k++) {
+      if (E.page.id === "tease") run(TM.act(E, "comeback:" + (k % 3))); else run(TM.act(E, mainAct(E)));
+      if (E.live) clumsy(E);
+      if (d % 30 === 0 && k === 4 && E.page.id === "room") { const at = E.P.quest.at; run(TM.act(E, "home")); must(E.P.lv === mission, "the mission waits at home"); must(TM.view(E).items.some(x => x.key === "1" && /mission 1$/.test(x.label)), "home offers the mission"); run(TM.act(E, "quest")); run(TM.act(E, "queststart")); must(E.P.lv.quest && E.P.quest.at === at, "the quest keeps its place"); }
+    }
+    most = Math.max(most, k); if (E.page.id !== "questdone") { must(false, as + " finished the quest of " + iso() + ": " + E.page.id + " " + JSON.stringify(E.P.quest.parts[E.P.quest.at])); break; }
+    must(E.P.lv === mission && E.P.quest.streak === d + 1 && E.P.coins - c0 >= ((d + 1) % 7 ? 40 : 140), "reward, streak and mission on day " + (d + 1));
+    run(TM.act(E, "quest")); run(TM.act(E, "queststart")); must(E.page.id === "quest" && E.P.lv === mission, "one quest a day");
+  }
+  qd += 2 * 864e5; run(TM.act(E, "home")); run(TM.act(E, "quest")); must(/streak: 0 days/.test(TM.view(E).lines.join(" ")), "a missed day ends the streak"); const old = E.P.quest.name;
+  run(TM.act(E, "queststart")); const F = TM.newGame(JSON.parse(JSON.stringify(E.store)), { today: iso }); run(TM.start(F)); must(F.P.lv && !F.P.lv.quest && F.P.quest.lv && F.P.quest.name === old, "closing the game in the middle of a quest keeps both places");
+  run(TM.act(F, "quest")); run(TM.act(F, "queststart")); run(TM.act(F, "leave")); run(TM.act(F, "giveup")); must(F.P.lv && F.P.lv.n === 1 && !F.P.quest.lv, "leaving a quest gives the mission back");
+  F.S.level = "normal"; run(TM.act(F, "queststart")); must(!F.P.lv.quest, "on Normal, a license comes first"); F.P.license = { twins: "x", samual: "x" }; run(TM.act(F, "queststart")); run(TM.act(F, "mission")); must(F.P.lv.quest && TM.view(F).lines.length >= 3 && /Hint/.test(TM.view(F).lines.join(" ")), "on Normal the quest has a hint");
+  console.log("Daily Quest, " + as + ": 366 days in a row finished, " + kinds.size + " different quests, at most " + most + " presses.");
+}
+// Drills: normal speed everywhere, no timer unless you choose one, and the timer for each drill.
+for (const level of ["easy", "normal", "hard"]) {
+  const E = TM.newGame(null, { today: () => day }); TM.start(E); TM.act(E, "newplayer"); TM.act(E, "create", null, { name: "T", pin: "" }); E.S.level = level;
+  E.P.license = { twins: "x" }; E.P.lessons.twins = {}; for (let i = 0; i < 1000; i++) E.P.lessons.twins[i] = 1;
+  const speeds = new Set(); for (let i = 0; i < 1000; i++) { TM.act(E, "lesson:" + i); if (E.live) { speeds.add(E.live.speed); if (E.live.strike) speeds.add(E.live.strike.speed); must(!E.live.left, "no timer unless chosen"); } }
+  must(speeds.size === 1 && speeds.has(1), level + ": every drill at normal speed: " + [...speeds]);
+  const go = (n, secs) => { for (let i = 0; i < secs * 20 && E.live && E.live.phase !== "between"; i++) n.push(...(TM.tick(E, 0.05, false) || [])); return n; };
+  TM.act(E, "lesson:0"); go([], 300); must(E.live && E.live.phase === "sneak", "with no timer a sneak waits as long as you like");
+  const hold = D.LESSONS.twins.findIndex(l => l.drills[0] && l.drills[0].style === "hold"); TM.act(E, "lesson:" + hold); go([], 300); must(E.live.phase === "strike", "with no timer a hold waits too");
+  for (const secs of [15, 30, 60]) {
+    run(TM.act(E, "drilltimer", String(secs))); run(TM.act(E, "lesson:0")); must(E.live.left === secs, "timer set");
+    const evs = go([], 1.5); must(E.live.left > secs - 1.5 && TM.view(E).scene.live.left <= secs, "the time shows in the picture");
+    must(TM.key(E, "s").some(e => /seconds left/.test(e.say)), "S says the time left");
+    go(evs, secs + 2); run(evs); must(E.live.phase === "between" && evs.some(e => /Ten seconds left/.test(e.say)) && evs.some(e => /Time is up/.test(e.say)), secs + " seconds, a warning, then time is up");
+    must((E.live.qs[0] >= 0.6) === (level === "easy"), "time up still passes on Easy: " + E.live.qs[0]);
+  }
+  TM.act(E, "lesson:0"); run(TM.key(E, "t")); must(E.S.drillTimer === 0 && !E.live.left && /T: timer for each drill, off/.test(JSON.stringify(TM.view(E).items)), "T turns the timer off"); run(TM.key(E, "t")); must(E.live.left === 60, "T turns it back on, with your last choice");
+}
+// Lessons on Easy: all 1000 and the exam, each side, by the clumsy player, who also picks answers by turns, wrong ones too.
+for (const as of ["alice", "samual"]) {
+  const E = TM.newGame(null, { today: () => day }); TM.start(E); TM.act(E, "newplayer"); TM.act(E, "newas", as); run(TM.act(E, "create", null, { name: "New", pin: "" }));
+  const sd = as === "samual" ? as : "twins"; let retries = 0, low = 1;
+  const take = a => { run(TM.act(E, a)); if (E.live) clumsy(E);
+    for (let k = 0; k < 40 && E.page.id === "quiz"; k++) { const v = TM.view(E); if (v.id === "quizagain") { retries++; must(v.items.length >= 2 && /Choose again/.test(v.lines[0]), "told why, and asked again"); } run(TM.act(E, "quizpick:" + (k % (v.items.length - 1)))); } };
+  for (let i = 0; i < 1000; i++) {
+    if (i === 40) { take("exam"); must(E.P.license[sd], sd + " passed Mom's exam on Easy: " + TM.view(E).lines[0]); }
+    take("lesson:" + i); low = Math.min(low, E.P.lessons[sd][i] || 0);
+    must(E.page.id === "lessondone" && E.P.lessons[sd][i] >= 0.6, sd + " lesson " + (i + 1) + " passed on Easy the first time: " + (E.P.lessons[sd] || {})[i]);
+  }
+  must(retries > 20, "wrong answers were tried: " + retries);
+  console.log("Lessons on Easy, " + sd + ": all 1000 and the exam passed the first time by a clumsy player. Lowest " + Math.round(low * 100) + ", second chances used " + retries + ".");
+}
+must(allEv.every(e => !e.say || typeof e.say === "string" && !/undefined|NaN|\{|\}/.test(e.say)), "no broken words in Easy or the tutorial");
+{ const O = TM.newGame({ settings: { level: "normal" }, players: {} }); must(O.S.level === "easy", "an old Normal game moves to Easy once"); O.S.level = "normal"; must(TM.newGame(JSON.parse(JSON.stringify(O.store))).S.level === "normal", "Normal, chosen later, stays"); must(TM.newGame({ settings: { level: "hard" } }).S.level === "hard", "Hard stays"); }
 console.log(fails ? fails + " checks failed" : "All checks passed.");
 process.exitCode = fails ? 1 : 0;

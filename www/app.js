@@ -213,6 +213,7 @@ window.appSelfTest = async () => {
   const click = re => { const b = [...document.querySelectorAll("main button")].find(x => re.test(x.textContent)); must(b, "button " + re); b.click(); };
   click(/Make a new player/); document.querySelector('[data-entry="name"]').value = "Test Kid"; click(/Start playing/);
   must(G.P && G.P.name === "Test Kid", "player made"); await shot("t1-home");
+  must(S.level === "easy", "starts on Easy"); click(/^T\. Tutorial/); must(G.page.id === "tutorial", "the tutorial opens"); click(/^N\. Next step/); await shot("t1a-tutorial"); S.level = "normal"; act("home");
   must(![...document.querySelectorAll("main button")].some(x => /^1\. Play mission/.test(x.textContent)), "levels are locked before the license");
   G.P.lessons.twins = G.P.lessons.twins || {}; for (let i = 0; i < 60; i++) G.P.lessons.twins[i] = 1;
   act("lessons"); click(/^9\. The Tormenting Sibling Exam/);
