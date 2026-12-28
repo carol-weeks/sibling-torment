@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Tormentt for Windows and Android (and a web browser, with the browser's voices).
+// Sibling Torment for Windows and Android (and a web browser, with the browser's voices).
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 // The game, the sounds and the pictures are the same files the Linux app uses. This file only
 // draws the pages that game.js describes, plays the sounds, and speaks.
 "use strict";
 const $ = id => document.getElementById(id);
-const KEY = "tormentt";
+const KEY = "sibling-torment";
 
 // ---- The host: Windows (Electron) or Android give us the AI voices -------------------------------------------
 const host = (() => {
@@ -21,7 +21,7 @@ const host = (() => {
 })();
 const WINDOWS = host.platform === "windows", ANDROID = host.platform === "android", TEST = !!host.test;
 let stored = null, firstRun = true;
-try { stored = JSON.parse(localStorage.getItem(KEY)); firstRun = !stored; } catch (e) { stored = null; }
+try { stored = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem("tormentt")); firstRun = !stored; } catch (e) { stored = null; }
 const plat = { name: host.platform, piper: WINDOWS, canQuit: WINDOWS, phoneVoices: [] };
 const G = TM.newGame(stored, plat), S = G.S;
 if (firstRun) S.speech = !host.screenReader();
@@ -196,8 +196,8 @@ window.appSelfTest = async () => {
   const click = re => { const b = [...document.querySelectorAll("main button")].find(x => re.test(x.textContent)); must(b, "button " + re); b.click(); };
   click(/Make a new player/); document.querySelector('[data-entry="name"]').value = "Test Kid"; click(/Start playing/);
   must(G.P && G.P.name === "Test Kid", "player made"); await shot("t1-home");
-  must(![...document.querySelectorAll("main button")].some(x => /^1\. Play level/.test(x.textContent)), "levels are locked before the license");
-  G.P.lessons.twins = G.P.lessons.twins || {}; for (let i = 0; i < 40; i++) G.P.lessons.twins[i] = 1;
+  must(![...document.querySelectorAll("main button")].some(x => /^1\. Play mission/.test(x.textContent)), "levels are locked before the license");
+  G.P.lessons.twins = G.P.lessons.twins || {}; for (let i = 0; i < 60; i++) G.P.lessons.twins[i] = 1;
   act("lessons"); click(/^9\. The Tormenting Sibling Exam/);
   let last0 = 0;
   for (let i = 0; i < 6000 && G.live; i++) { const L = G.live, s = L.strike;
@@ -208,7 +208,7 @@ window.appSelfTest = async () => {
   for (let r = 0; r < 12 && G.page.id === "quiz"; r++) { const c = G.quiz.cur; click(new RegExp("^" + ((c.kind === "tease" ? c.opts.findIndex(o => o[0] === "good") : (c.r.ok ? 0 : 1)) + 1) + "\\. ")); }
   must(G.P.license.twins, "passed the exam"); await shot("t1b-license");
   click(/^Home: start tormenting/);
-  click(/^1\. Play level 1/); must(G.page.id === "room", "in a room"); await shot("t2-room");
+  click(/^1\. Play mission 1/); must(G.page.id === "room", "in a room"); await shot("t2-room");
   const lv = G.P.lv;
   for (const r of TMD.ROOMS) for (let i = 0; i < r.spots.length; i++) if (r.spots[i].items.indexOf("feather") >= 0 && !G.P.bag.feather) { act("go:" + r.id); act("search:" + i); }
   must(G.P.bag.feather > 0, "found a feather");
