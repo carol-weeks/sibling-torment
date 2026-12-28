@@ -289,6 +289,29 @@ for (const as of ["alice", "amy", "samual"]) {
   must(!Object.keys(E.P.lessons).length && !E.P.license.twins, "no lessons were needed");
   console.log("Easy as " + as + ": every mission tried was finished with only the highlighted button, at most " + most + " presses. Caught: " + E.P.stats.caught + ".");
 }
+// The Daily Quest: a whole year of them, for each character, with only the highlighted button, and a mission waiting meanwhile.
+for (const as of ["alice", "amy", "samual"]) {
+  let qd = Date.parse("2026-12-28T00:00:00Z"); const iso = () => new Date(qd).toISOString().slice(0, 10), kinds = new Set(), names = new Set(); let most = 0;
+  const E = TM.newGame(null, { today: iso }); TM.start(E); TM.act(E, "newplayer"); TM.act(E, "newas", as); run(TM.act(E, "create", null, { name: "New", pin: "" }));
+  run(TM.act(E, "play:1")); const mission = E.P.lv; run(TM.act(E, "home"));
+  for (let d = 0; d < 366; d++, qd += 864e5) {
+    run(TM.act(E, "home")); run(TM.key(E, "q")); must(E.page.id === "quest" && !E.P.quest.done, "a new quest on " + iso()); names.add(E.P.quest.name); kinds.add(JSON.stringify(E.P.quest.parts));
+    let k = 0; const c0 = E.P.coins;
+    for (; k < 80 && E.page.id !== "questdone"; k++) {
+      if (E.page.id === "tease") run(TM.act(E, "comeback:" + (k % 3))); else run(TM.act(E, mainAct(E)));
+      if (E.live) clumsy(E);
+      if (d % 30 === 0 && k === 4 && E.page.id === "room") { const at = E.P.quest.at; run(TM.act(E, "home")); must(E.P.lv === mission, "the mission waits at home"); must(TM.view(E).items.some(x => x.key === "1" && /mission 1$/.test(x.label)), "home offers the mission"); run(TM.act(E, "quest")); run(TM.act(E, "queststart")); must(E.P.lv.quest && E.P.quest.at === at, "the quest keeps its place"); }
+    }
+    most = Math.max(most, k); if (E.page.id !== "questdone") { must(false, as + " finished the quest of " + iso() + ": " + E.page.id + " " + JSON.stringify(E.P.quest.parts[E.P.quest.at])); break; }
+    must(E.P.lv === mission && E.P.quest.streak === d + 1 && E.P.coins - c0 >= ((d + 1) % 7 ? 40 : 140), "reward, streak and mission on day " + (d + 1));
+    run(TM.act(E, "quest")); run(TM.act(E, "queststart")); must(E.page.id === "quest" && E.P.lv === mission, "one quest a day");
+  }
+  qd += 2 * 864e5; run(TM.act(E, "home")); run(TM.act(E, "quest")); must(/streak: 0 days/.test(TM.view(E).lines.join(" ")), "a missed day ends the streak"); const old = E.P.quest.name;
+  run(TM.act(E, "queststart")); const F = TM.newGame(JSON.parse(JSON.stringify(E.store)), { today: iso }); run(TM.start(F)); must(F.P.lv && !F.P.lv.quest && F.P.quest.lv && F.P.quest.name === old, "closing the game in the middle of a quest keeps both places");
+  run(TM.act(F, "quest")); run(TM.act(F, "queststart")); run(TM.act(F, "leave")); run(TM.act(F, "giveup")); must(F.P.lv && F.P.lv.n === 1 && !F.P.quest.lv, "leaving a quest gives the mission back");
+  F.S.level = "normal"; run(TM.act(F, "queststart")); must(!F.P.lv.quest, "on Normal, a license comes first"); F.P.license = { twins: "x", samual: "x" }; run(TM.act(F, "queststart")); run(TM.act(F, "mission")); must(F.P.lv.quest && TM.view(F).lines.length >= 3 && /Hint/.test(TM.view(F).lines.join(" ")), "on Normal the quest has a hint");
+  console.log("Daily Quest, " + as + ": 366 days in a row finished, " + kinds.size + " different quests, at most " + most + " presses.");
+}
 // Lessons on Easy: all 1000 and the exam, each side, by the clumsy player, who also picks answers by turns, wrong ones too.
 for (const as of ["alice", "samual"]) {
   const E = TM.newGame(null, { today: () => day }); TM.start(E); TM.act(E, "newplayer"); TM.act(E, "newas", as); run(TM.act(E, "create", null, { name: "New", pin: "" }));

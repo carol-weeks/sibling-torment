@@ -458,6 +458,9 @@ async function selfTest(w) {
   must(G.P.tutorial.done && w.view.id === "room", "tutorial finished: " + w.view.id); await shot("l0-easyroom");
   for (let i = 0; i < 20 && w.view.id !== "complete"; i++) { hot(); fast(); if (G.live) await livePlay(); }
   must(w.view.id === "complete" && G.P.unlocked === 2, "mission 1 on Easy, by the Next step button: " + w.view.id);
+  w.act("home"); press(/^Q\. Daily Quest/); must(w.view.id === "quest", "the quest page"); await shot("l0-quest");
+  for (let i = 0; i < 80 && w.view.id !== "questdone"; i++) { if (w.view.id === "tease") press(/^1\. /); else hot(); fast(); if (G.live) { if (G.live.kind === "sleep") { for (let k = 0; k < 6000 && G.live; k++) { fast(); if (G.live.told) w.run(TM.key(G, "space")); await pause(12); } } else await livePlay(); } }
+  must(w.view.id === "questdone" && G.P.quest.done, "Daily Quest finished: " + w.view.id); await shot("l0-questdone");
   w.act("home"); G.P.unlocked = 1; G.P.stats.pranks = 0; w.S.level = "normal"; w.act("home");
   // No tormenting without a license: lesson 1 through the window, then (with the other lessons marked passed) Mom's exam.
   must(!w.widgets.some(x => x instanceof Gtk.Button && /^1\. Play mission/.test(x.get_label())), "levels are locked before the license");
@@ -497,7 +500,7 @@ async function selfTest(w) {
   // A tease-off.
   w.act("go:" + G.P.lv.tRoom); press(/^T\. Tease/); await shot("l6-tease");
   for (let i = 0; i < 6 && w.view.id === "tease"; i++) { const k = G.tease.cur.opts.findIndex(o => o[0] === "good"); press(new RegExp("^" + (k + 1) + "\\. ")); fast(); }
-  must(G.P.stats.teases === 1, "won a tease-off");
+  must(G.P.stats.teases >= 1, "won a tease-off");
   w.act("holiday", "halloween"); w.act("go:porch"); await shot("l7-halloween");
   // The talking elevator, through the window's buttons.
   w.act("walk"); press(/^E\. Take the elevator/); press(/^The third floor/); must(w.view.id === "walk" && G.page.floor === 2, "the elevator went up: " + w.view.id); fast();

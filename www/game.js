@@ -74,7 +74,7 @@ function fillSettings(s) {
 function newPlayer(name, pin, as, holiday) {
   return { id: "p" + Date.now().toString(36) + Math.floor(rng() * 1e6).toString(36), name: name, pin: pin || "", as: D.CHARS[as] ? as : "alice", holiday: HOL[holiday] ? holiday : "none",
     unlocked: 1, stars: {}, best: {}, points: 0, bag: {}, known: {}, read: {}, visited: {}, stats: { pranks: 0, teases: 0, made: 0, caught: 0, levels: 0 },
-    daily: null, streak: 0, lastAll: "", lv: null, momHoliday: "", lessons: {}, lessonsVersion: 2, videos: [], license: {}, coins: 30, freeUpTo: 0, tutorial: { step: 0, done: false } };
+    daily: null, streak: 0, lastAll: "", lv: null, momHoliday: "", lessons: {}, lessonsVersion: 2, videos: [], license: {}, coins: 30, freeUpTo: 0, tutorial: { step: 0, done: false }, quest: null };
 }
 function fixPlayer(p) {
   if (p.lessonsVersion !== 2) { p.lessons = {}; p.lessonsVersion = 2; }
@@ -145,6 +145,12 @@ function missionDef(G, n) {
   d.steps = 4; d.alert = 0.85; d.speed = 1;
   return d;
 }
+// What is being played now: a mission, or the part of the Daily Quest you are on.
+function curDef(G) {
+  var P = G.P, lv = P.lv, d = missionDef(G, lv.n || P.unlocked); if (!lv.quest) return d;
+  d.goal = P.quest.parts[P.quest.at]; d.type = d.goal.type; d.title = questTitle(P) + ", part " + (P.quest.at + 1) + " of " + P.quest.parts.length;
+  return d;
+}
 function targetFor(P, def) { return P.as === "samual" ? def.twin : "samual"; }
 function T(G) { return D.CHARS[G.P.lv.target]; }
 function fill(text, tid) {
@@ -188,7 +194,7 @@ var CAUGHT_LINES = {
 // ---- Goals --------------------------------------------------------------------------------------------------------
 function goalText(G) {
   var lv = G.P.lv; if (lv.free) return "Free play: no mission.";
-  var g = missionDef(G, lv.n).goal, t = T(G).name;
+  var g = curDef(G).goal, t = T(G).name;
   switch (g.type) {
     case "tool": return "Prank " + t + " with " + D.TOOLS[g.tool].name + ".";
     case "cat": return "Prank " + t + " with " + catGoal(g.cat) + ".";
@@ -211,7 +217,7 @@ function where(itemId) {
 function hintText(G) {
   var lv = G.P.lv; if (lv.free) return "";
   var nx = nextStep(G); if (nx) return "Hint: press N in a room, and the game does the next step for you. The next step: " + nx.label + ".";
-  var g = missionDef(G, lv.n).goal, P = G.P;
+  var g = curDef(G).goal, P = G.P;
   var have = function (id) { return (P.bag[id] || 0) > 0; };
   var findIt = function (id) { if (have(id)) return "You have " + itemName(id) + " in your bag."; var w = where(id); return "Look for " + itemName(id) + " in " + (w.length ? w[0] : "the house") + "."; };
   if (g.type === "tool") return "Hint: " + findIt(g.tool);
@@ -229,7 +235,7 @@ function hintText(G) {
 }
 function goalProgress(G) {
   var lv = G.P.lv; if (lv.free) return "";
-  var g = missionDef(G, lv.n).goal, used = {}; lv.pranks.forEach(function (p) { used[p.item] = 1; });
+  var g = curDef(G).goal, used = {}; lv.pranks.forEach(function (p) { used[p.item] = 1; });
   if (g.type === "combo") return "Different pranks so far: " + Object.keys(used).length + " of " + g.count + ".";
   if (g.type === "score") return "Points so far: " + lv.points + " of " + g.pts + ".";
   if (g.type === "book") return (lv.read[g.book] ? "You read the book. " : "You have not read the book yet. ") + (used[g.recipe] ? "Done!" : "");
@@ -238,7 +244,7 @@ function goalProgress(G) {
 }
 function goalDone(G) {
   var lv = G.P.lv; if (!lv || lv.free) return false;
-  var g = missionDef(G, lv.n).goal, has = function (f) { return lv.pranks.some(f); };
+  var g = curDef(G).goal, has = function (f) { return lv.pranks.some(f); };
   switch (g.type) {
     case "tool": return has(function (p) { return p.item === g.tool; });
     case "cat": return has(function (p) { return p.cats.indexOf(g.cat) >= 0; });
@@ -288,6 +294,61 @@ function dailyLines(G) {
     .concat(["Streak: " + P.streak + (P.streak === 1 ? " day." : " days.") + " Each goal gives 100 points, and all three give 250 more."]);
 }
 
+// ---- The Daily Quest: one adventure a day, in three parts, with a reward and a streak ------------------------------------
+// A quest never touches the mission you are in: that waits in quest.held while you play, and the quest waits in quest.lv.
+var QUEST = { points: 300, coins: 40, week: 100 };
+function questTitle(P) { return "The Daily Quest: " + P.quest.name; }
+function parkQuest(P) { if (P.lv && P.lv.quest) { P.quest.lv = P.lv; P.lv = P.quest.held || null; P.quest.held = null; } }
+function ensureQuest(G) {
+  var P = G.P, d = today(G); if (P.quest && (P.quest.date === d || (P.lv && P.lv.quest))) return P.quest;
+  var r = makeRng(hash("quest " + d)), old = P.quest || {}, tool = r.pick(TOOL_ORDER), recipe = r.pick(RECIPE_ORDER), book = D.BOOKS.filter(function (b) { return b.teaches === recipe; })[0];
+  var first = r.pick([{ type: "tool", tool: tool }, { type: "cat", cat: r.pick(catsFor(99)) }, { type: "combo", count: 2 }]);
+  var second = r.pick([{ type: "lab", recipe: recipe }, { type: "book", recipe: recipe, book: book.id }, { type: "tool", tool: r.pick(TOOL_ORDER.filter(function (x) { return x !== tool; })) }]);
+  var third = r.pick([{ type: "tease", wins: 1 }, { type: "defend" }]);
+  P.quest = { date: d, name: D.QUEST_NAMES[Math.round(Date.parse(d + "T00:00:00Z") / 864e5) % D.QUEST_NAMES.length], parts: [first, second, third], at: 0, done: false, lv: null, held: null, streak: old.streak || 0, last: old.last || "", total: old.total || 0 };
+  G.dirty = true; return P.quest;
+}
+function dayBefore(d) { return new Date(Date.parse(d + "T00:00:00Z") - 864e5).toISOString().slice(0, 10); }
+function questStreak(G) { var q = G.P.quest, d = today(G); return q.last === d || q.last === dayBefore(d) ? q.streak : 0; }
+function days(n) { return n + (n === 1 ? " day" : " days"); }
+function questLabel(G) { var q = G.P.quest; return "Q. Daily Quest, " + q.name + ": " + (q.done ? "done for today" : q.at || q.lv ? "part " + (q.at + 1) + " of 3" : "new today"); }
+function questLines(G) {
+  var q = G.P.quest, words = function (g) {
+    switch (g.type) {
+      case "tool": return "do a prank with " + D.TOOLS[g.tool].name; case "cat": return "do a prank with " + catGoal(g.cat); case "combo": return "do " + g.count + " different pranks";
+      case "lab": return "make " + D.RECIPES[g.recipe].name + " in the lab, and do a prank with it";
+      case "book": return "read " + bookById(g.book).title + ", make " + D.RECIPES[g.recipe].name + ", and do a prank with it";
+      case "defend": return "go to sleep, and catch who sneaks in"; }
+    return "win a tease-off"; };
+  return q.parts.map(function (g, i) { return "Part " + (i + 1) + ": " + words(g) + (i < q.at || q.done ? ". Done!" : i === q.at ? ". This is next." : "."); })
+    .concat([q.done ? "You finished today's quest! A new one comes tomorrow." : "Finish all three parts for " + QUEST.points + " mischief points, " + QUEST.coins + " coins and a surprise for your bag. Take your time: the quest keeps your place all day, and your mission waits for you.",
+      "Quest streak: " + days(questStreak(G)) + ". Every seventh day in a row gives " + QUEST.week + " more coins. Quests finished: " + q.total + "."]);
+}
+function startQuest(G) {
+  var P = G.P, q = ensureQuest(G); if (q.done) return act(G, "quest");
+  if (!(P.lv && P.lv.quest)) { q.held = P.lv; P.lv = q.lv; q.lv = null; }
+  var isNew = !P.lv; if (isNew) {
+    var tid = targetFor(P, levelDef(hash(q.date) % 2 + 1)), a = makeRng(hash(q.date + "act")).pick(ACT_ORDER), tr = actRoom(a, tid), me = D.CHARS[P.as].room;
+    P.lv = { n: 0, free: false, quest: true, room: me === tr ? "living" : me, target: tid, tAct: a, tRoom: tr, searched: {}, pranks: [], teaseWins: 0, read: {}, made: {}, points: 0, caught: 0, moves: 0, night: false, bought: {}, defended: 0, visitor: null, botSoon: false };
+  }
+  G.dirty = true;
+  return [{ hush: true }, say(curDef(G).title + ". " + whereText(P.lv.tAct, P.lv.target) + ". " + goalText(G) + " " + hintText(G))].concat(goRoom(G, P.lv.room, true));
+}
+// A part is done: on to the next one, or the reward.
+function questPart(G) {
+  var P = G.P, lv = P.lv, q = P.quest, n = q.at + 1; G.dirty = true;
+  if (n < q.parts.length) {
+    q.at = n; lv.pranks = []; lv.teaseWins = 0; lv.read = {}; lv.defended = 0; lv.searched = {};
+    var ls = ["Part " + n + " of 3 is done!", "Next: " + goalText(G), hintText(G)];
+    return { id: "done", title: "Daily Quest: part " + n + " done!", lines: ls, ev: [{ music: "tease_win" }, say(ls.join(" "))] };
+  }
+  q.streak = q.last === dayBefore(q.date) ? q.streak + 1 : 1; q.last = q.date; q.done = true; q.total++;
+  var week = q.streak % 7 === 0, gift = makeRng(hash(q.date + "gift")).pick(D.LESSON_GIFTS), coins = QUEST.coins + (week ? QUEST.week : 0);
+  P.points += QUEST.points; P.coins += coins; P.bag[gift] = Math.min(9, (P.bag[gift] || 0) + 1);
+  P.lv = q.held || null; q.held = q.lv = null;
+  var lines = ["You finished " + q.name + "!", "Plus " + QUEST.points + " mischief points and " + coins + " coins" + (week ? ", with the bonus for seven days in a row" : "") + ". And a surprise for your bag: " + D.TOOLS[gift].name + ".", "Your quest streak is " + days(q.streak) + ". A new quest comes tomorrow."];
+  return { id: "questdone", title: "Daily Quest complete!", lines: lines, ev: [{ music: "win" }, snd("stars3"), say("Daily Quest complete! " + lines.join(" "))] };
+}
 // ---- Pages ---------------------------------------------------------------------------------------------------------------
 function go(G, id, extra) { G.page = Object.assign({ id: id }, extra || {}); G.pv++; G.live = null; return []; }
 function start(G) {
@@ -301,11 +362,11 @@ function signin(G, note) {
   return [{ amb: null }, help((note ? note + " " : "") + "Welcome to Sibling Torment! " + (n ? "Who's playing? Choose your name, or make a new player." : "Make a new player to start."))];
 }
 function home(G, note) {
-  var P = G.P; ensureDaily(G); go(G, "home", { note: note || "" });
+  var P = G.P; parkQuest(P); ensureQuest(G); ensureDaily(G); go(G, "home", { note: note || "" });
   var h = holiday(G), ev = [{ amb: null }];
   if (h.jingle) ev.push({ music: h.jingle });
   var c = D.CHARS[P.as], lv = P.lv;
-  ev.push(help((note ? note + " " : "") + P.name + ", playing as " + c.name + ". " + rank(P.points) + ", " + P.points + " points. " + (tutorialFirst(P) ? "New here? Press T for the tutorial. It shows you how to play, one small step at a time. " : "") + (!licensed(P) && !easy(G) ? licenseLine(P) + " Press 1 for your next lesson." : lv ? "You are in the middle of " + (lv.free ? "free play" : "mission " + lv.n) + ". Press 1 to go back to it." : "Press 1 to play mission " + P.unlocked + ".")));
+  ev.push(help((note ? note + " " : "") + P.name + ", playing as " + c.name + ". " + rank(P.points) + ", " + P.points + " points. " + (tutorialFirst(P) ? "New here? Press T for the tutorial. It shows you how to play, one small step at a time. " : "") + (!licensed(P) && !easy(G) ? licenseLine(P) + " Press 1 for your next lesson." : lv ? "You are in the middle of " + (lv.free ? "free play" : "mission " + lv.n) + ". Press 1 to go back to it." : "Press 1 to play mission " + P.unlocked + ".") + (P.quest.done || tutorialFirst(P) ? "" : " Press Q for today's Daily Quest.")));
   return ev;
 }
 function view(G) {
@@ -336,7 +397,7 @@ function view(G) {
             : lv ? b("1. Back to " + (lv.free ? "free play" : "mission " + lv.n), "resume", "1", true)
             : !missionReady(G, P.unlocked) ? b("1. Learn your next skill: lesson " + (nextLesson(P) + 1) + ", " + D.LESSONS[side(P)][nextLesson(P)].name + ". Then mission " + P.unlocked + ".", "lesson:" + nextLesson(P), "1", true)
             : b("1. Play mission " + P.unlocked + ": " + levelDef(P.unlocked).title.replace(/^Mission \d+: /, ""), "play:" + P.unlocked, "1", true),
-          tutorialFirst(P) ? null : tut, b("2. Choose a mission", "chapters", "2"),
+          b(questLabel(G), "quest", "q"), tutorialFirst(P) ? null : tut, b("2. Choose a mission", "chapters", "2"),
           { t: "choose", label: "Play as", options: [["alice", "Alice"], ["amy", "Amy"], ["samual", "Samuel"]], value: P.as, act: "as" },
           { t: "choose", label: "Mansion decorations", options: D.HOLIDAYS.map(function (h) { return [h.id, h.name]; }), value: P.holiday, act: "holiday" },
           b("3. Daily goals: " + P.daily.goals.filter(function (g) { return g.done; }).length + " of 3 done", "daily", "3"),
@@ -351,6 +412,8 @@ function view(G) {
     case "chapter": { var from = p.ch * 15 + 1, its = [];
       for (var n = from; n < Math.min(LEVELS + 1, from + 15); n++) { var d = missionDef(G, n); its.push(b(n > P.unlocked ? "Mission " + n + ", locked" : "Mission " + n + ", part " + d.part + ": " + shortGoal(d) + ". " + starWords(P.stars[n] || 0), n > P.unlocked ? "locked" : "play:" + n)); }
       return { id: "chapter", title: "Chapter " + (p.ch + 1) + ": " + chapterName(p.ch), lines: [], items: its.concat([b("Back", "chaptergroup:" + Math.floor(p.ch / 10))]), back: "chaptergroup:" + Math.floor(p.ch / 10) }; }
+    case "quest": return { id: "quest", title: questTitle(P), lines: questLines(G), items: [P.quest.done ? null : b(P.quest.at || P.quest.lv ? "Keep going: part " + (P.quest.at + 1) + " of 3" : "Start the quest", "queststart", null, true), b("Back", "home", null, P.quest.done)].filter(Boolean), back: "home" };
+    case "questdone": return { id: "questdone", title: p.title, lines: p.lines, items: [b(P.lv ? "Go back to where you were" : "Play mission " + P.unlocked, P.lv ? "resume" : "play:" + P.unlocked), b("Home", "home", null, true)], back: "home" };
     case "daily": return { id: "daily", title: "Daily goals for today", lines: dailyLines(G), items: [b("Back", "home", null, true)], back: "home" };
     case "bag": return { id: "bag", title: "My bag", lines: bagLines(P), items: [b("Back", P.lv && p.from === "room" ? "room" : "home", null, true)], back: P.lv && p.from === "room" ? "room" : "home" };
     case "family": return { id: "family", title: "Meet the family", lines: [D.CHARS.alice.about, D.CHARS.amy.about, D.CHARS.samual.about, "Mom, who has given up on asking for one day without pranks.", D.TEACHERS.twins.about, D.TEACHERS.samual.about, "And Wiggins, the butler, who tells the story and has seen everything."], items: [b("Back", "home", null, true)], back: "home" };
@@ -359,7 +422,7 @@ function view(G) {
     case "settings": return settingsView(G, b);
     case "room": return roomView(G, b, text);
     case "walk": return walkView(G, b);
-    case "mission": return { id: "mission", title: P.lv.free ? "Free play" : levelDef(P.lv.n).title, lines: [goalText(G), goalProgress(G), hintText(G), whereText(P.lv.tAct, P.lv.target) + "."].filter(Boolean), items: [b("Back", "room", null, true)], back: "room" };
+    case "mission": return { id: "mission", title: P.lv.free ? "Free play" : curDef(G).title, lines: [goalText(G), goalProgress(G), hintText(G), whereText(P.lv.tAct, P.lv.target) + "."].filter(Boolean), items: [b("Back", "room", null, true)], back: "room" };
     case "pick": return pickView(G, b);
     case "lab": return labView(G, b);
     case "mix": return mixView(G, b);
@@ -702,9 +765,9 @@ function roomView(G, b, text) {
   if (room.school && room.school === side(P)) items.push(b("L. Take a lesson with " + D.TEACHERS[room.school].name, "lessonsroom", "l", !here));
   spots.forEach(function (s, i) { var done = lv.searched[room.id + ":" + i]; items.push(b((i + 1) + ". " + (P.as === "samual" ? "Feel around " : "Search ") + s.name + (done ? ", searched" : ""), "search:" + i, String(i + 1))); });
   if (lv.visitor) items.unshift(b("D. Answer the door: " + bot(lv.visitor.bot).name + " is waiting", "door", "d"));
-  if (room.id === D.CHARS[P.as].room) items.push(b("Z. Go to sleep in your bed" + (lv.night ? ". It's nighttime." : ", for a nap"), "sleep", "z", levelDef(lv.n || 1).type === "defend" && !lv.free));
+  if (room.id === D.CHARS[P.as].room) items.push(b("Z. Go to sleep in your bed" + (lv.night ? ". It's nighttime." : ", for a nap"), "sleep", "z", curDef(G).type === "defend" && !lv.free));
   if (!lv.free && easy(G)) addNext(G, b, items);
-  items.push(b("W. Walk to another room", "walk", "w", !here && !room.lab && !room.books && !easy(G)), b("B. My bag", "bagroom", "b"), b("M. Mission: " + (lv.free ? "free play" : shortGoal(missionDef(G, lv.n))), "mission", "m"),
+  items.push(b("W. Walk to another room", "walk", "w", !here && !room.lab && !room.books && !easy(G)), b("B. My bag", "bagroom", "b"), b("M. Mission: " + (lv.free ? "free play" : shortGoal(curDef(G))), "mission", "m"),
     b("Help", "helproom"), b("Leave the mission", "leave"));
   var lines = [lv.night ? "It's nighttime. The house is dark and quiet." : "", roomDesc(G, room), room.school && room.school !== side(P) ? (room.school === "twins" ? "Grandma Rose looks up from her knitting. Only the twins take lessons here, young man. Shoo!" : "Uncle Rex waves at you. Sorry, girls. Only Samuel takes lessons here. Big brother business.") : "", decor(G, room), here ? peopleLine(G, room) : (T(G).name + " is in " + ROOM[lv.tRoom].name + ".")].filter(Boolean);
   return { id: "room", title: cap(room.name) + ", " + D.FLOORS.filter(function (f) { return f.n === room.floor; })[0].name, lines: lines, items: items, back: "leave", scene: scene(G) };
@@ -712,7 +775,7 @@ function roomView(G, b, text) {
 // Easy: one button that always does the next thing the mission needs: walk there, search, mix, sneak or tease.
 function nextStep(G) {
   var P = G.P, lv = P && P.lv; if (!lv || lv.free || !easy(G)) return null;
-  var g = missionDef(G, lv.n).goal, t = T(G).name, used = {}; lv.pranks.forEach(function (p) { used[p.item] = 1; });
+  var g = curDef(G).goal, t = T(G).name, used = {}; lv.pranks.forEach(function (p) { used[p.item] = 1; });
   var step = function (label, a) { return { label: label, act: a }; };
   var walk = function (id) { return step("walk to " + ROOM[id].name, "go:" + id); };
   var spot = function (id) {
@@ -984,6 +1047,7 @@ function prankResult(G, L) {
   return ev;
 }
 function completeLevel(G) {
+  if (G.P.lv.quest) return questPart(G);
   var P = G.P, lv = P.lv, n = lv.n, ev = [];
   var qs = lv.pranks.map(function (p) { return p.q; }), avg = qs.length ? qs.reduce(function (a, b) { return a + b; }, 0) / qs.length : 1;
   var stars = 1 + (lv.caught === 0 ? 1 : 0) + (avg >= 0.7 ? 1 : 0), bonus = 100 + 25 * stars;
@@ -1101,7 +1165,7 @@ function answerDoor(G) {
   return ev.concat([{ amb: "amb_porch", level: 0.7 }, snd("robot"), say(bt.hello, "robot")]);
 }
 // On Easy, in a "buy from a robot" mission, a robot always comes, and takes whatever coins you have.
-function botMission(G) { var lv = G.P.lv; return easy(G) && !lv.free && missionDef(G, lv.n).type === "bot"; }
+function botMission(G) { var lv = G.P.lv; return easy(G) && !lv.free && curDef(G).type === "bot"; }
 function easyBot(G) { var P = G.P; return botMission(G) && !Object.keys(P.lv.bought).some(function (k) { return P.bag[k] > 0; }); }
 function price(G, x) { return botMission(G) ? Math.min(x[1], G.P.coins) : x[1]; }
 function visitorView(G, b) {
@@ -1293,6 +1357,8 @@ function act(G, a, value, values) {
     case "signout": G.store.current = null; G.dirty = true; return signin(G, "Signed out. Your progress is saved.");
     case "quit": G.dirty = true; return [{ quit: true }];
     case "home": return home(G);
+    case "quest": parkQuest(P); ensureQuest(G); go(G, "quest"); return [help(questTitle(P) + ". " + questLines(G).join(" "))];
+    case "queststart": if (!licensed(P) && !easy(G)) return noLicense(G); return startQuest(G);
     case "tutorial": return tutorialGo(G, P.tutorial.done ? 0 : clamp(P.tutorial.step | 0, 0, D.TUTORIAL.length - 1));
     case "tutgo": return tutorialGo(G, clamp(+arg | 0, 0, D.TUTORIAL.length - 1));
     case "tutread": return [{ hush: true }, tutorialTalk(G)];
@@ -1310,7 +1376,7 @@ function act(G, a, value, values) {
     case "chapters": go(G, "chapters"); return [help("Choose a chapter.")];
     case "chapter": { var ch = +arg; if (ch * 15 + 1 > P.unlocked) return [snd("buzzer"), help("That chapter is locked.")]; go(G, "chapter", { ch: ch }); return [help("Chapter " + (ch + 1) + ": " + chapterName(ch) + ". Choose a mission.")]; }
     case "chaptergroup": { var cg = +arg; go(G, "chaptergroup", { g: cg }); return [help("Missions " + (cg * 150 + 1) + " to " + Math.min(LEVELS, (cg + 1) * 150) + ". Choose a chapter.")]; }
-    case "as": P.as = D.CHARS[value] ? value : "alice"; if (P.lv) P.lv = null; G.dirty = true; G.pv++; return [help("You are playing as " + D.CHARS[P.as].name + ".", true), say(rng.pick(START_LINES[P.as]), P.as)];
+    case "as": P.as = D.CHARS[value] ? value : "alice"; P.lv = null; if (P.quest) P.quest.lv = P.quest.held = null; G.dirty = true; G.pv++; return [help("You are playing as " + D.CHARS[P.as].name + ".", true), say(rng.pick(START_LINES[P.as]), P.as)];
     case "holiday": { P.holiday = HOL[value] ? value : "none"; G.dirty = true; G.pv++; var h = holiday(G);
       return [h.jingle ? { music: h.jingle } : { hush: true }, say(h.id === "none" ? "The decorations come down. Just an ordinary day in the mansion. They will still torment each other." : "Wiggins decorates the whole mansion for " + h.short + ". But no matter the day, they will torment each other.")]; }
     case "daily": go(G, "daily"); return [help("Daily goals. " + dailyLines(G).join(" "))];
@@ -1387,7 +1453,7 @@ function act(G, a, value, values) {
       var who = v.tid === "twins" ? "alice" : v.tid;
       return [{ hush: true }, snd("tease_start", 0, 0.5), say("Replay. " + D.CHARS[v.as].name + " against " + D.CHARS[v.tid].name + ". " + v.does), snd(v.sound), say(v.react, who), snd("laugh_" + (v.as === "samual" ? "sam" : "twin"), 0, 0.8)]; }
     case "leave": go(G, "leave"); return [help("Leave the mission? Go home and keep your place, give up, or stay.")];
-    case "giveup": P.lv = null; G.dirty = true; return home(G, "You gave up the mission. You can play it again any time.");
+    case "giveup": if (P.lv && P.lv.quest) { parkQuest(P); P.quest.lv = null; return home(G, "You left the quest. You can start this part again any time today."); } P.lv = null; G.dirty = true; return home(G, "You gave up the mission. You can play it again any time.");
   }
   return [];
 }

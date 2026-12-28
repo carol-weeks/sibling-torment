@@ -24,6 +24,13 @@ Public License, version 3 or later (see LICENSE).
   moment, such as "step now" or "freeze", with an arrow for the left and right keys.
 - For more of a challenge, choose Normal or Hard in Settings. The license rules below are for those.
 
+## The Daily Quest
+
+Press Q on the home page. Every day brings a new quest in three parts: pranks, a lab creation or a
+book, then a tease-off or a night of catching your sibling. Finishing it gives 300 points, 40 coins
+and a surprise, and every seventh day in a row gives 100 more coins. The quest keeps your place all
+day, and the mission you were in waits for you. On Easy it has the Next step button too.
+
 ## The Tormenting License, and 1000 lessons each
 
 Nobody may torment anybody without a Tormenting License, and each side earns its own.
@@ -122,7 +129,7 @@ made by the game and kept uncompressed, as 24-bit, 48,000 Hz stereo WAV.
 
 - Escape goes back. F1 is help. F2 turns the app voice for menus on or off, F3 the sound effects,
   F4 the room sounds.
-- Home: T for the tutorial, number keys 1 to 9, and 0 for the Media Center.
+- Home: T for the tutorial, Q for the Daily Quest, number keys 1 to 9, and 0 for the Media Center.
 - In a room: N next step (on Easy), P prank, T tease, D answer the door, Z sleep (in your own bed), W walk (and E in
   the walk list for the elevator), B your bag, M the mission, L the lab, the bookshelves, the
   Media Center or a lesson, and the number keys search.
