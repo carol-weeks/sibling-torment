@@ -79,19 +79,40 @@ class Sounds {
   ensure(name) { if (this.has(name)) return true; try { GLib.mkdir_with_parents(SOUND_DIR, 0o755); const p = this.path(name); GLib.file_set_contents(p + ".mine", TS.wavBytes(TS.make(name))); GLib.rename(p + ".mine", p); return true; } catch (e) { return false; } }
   bin(path, vol) {
     const pb = Gst.ElementFactory.make("playbin", null); if (!pb) return null;
-    pb.set_property("uri", GLib.filename_to_uri(path, null)); pb.set_property("volume", Math.max(0, Math.min(1.5, vol)));
+    if (path) pb.set_property("uri", GLib.filename_to_uri(path, null)); pb.set_property("volume", Math.max(0, Math.min(1.5, vol)));
     if (TEST_AUDIO) { const sink = Gst.ElementFactory.make("fakesink", null); sink.set_property("sync", true); pb.set_property("audio-sink", sink); }
     return pb;
   }
-  start(path, vol, done, pan, loop) {
-    const pb = this.bin(path, vol); if (!pb) { if (done) done(); return null; }
-    if (pan) { const pano = Gst.ElementFactory.make("audiopanorama", null); if (pano) { pano.set_property("panorama", Math.max(-1, Math.min(1, pan))); pb.set_property("audio-filter", pano); } }
+  // Players are kept and used again. A new GStreamer player for every sound opens files that are
+  // only closed when JavaScript gets round to freeing it, and a long game ran out of them.
+  player() {
+    const idle = this.idle || (this.idle = []);
+    if (idle.length) return idle.pop();
+    const pb = this.bin(null, 1); if (!pb) return null;
+    const pano = Gst.ElementFactory.make("audiopanorama", null); if (pano) pb.set_property("audio-filter", pano);
+    const ent = { pb, pano, done: null, loop: false };
     const bus = pb.get_bus(); bus.add_signal_watch();
     bus.connect("message", (_b, msg) => {
-      if (loop && msg.type === Gst.MessageType.EOS) { pb.seek_simple(Gst.Format.TIME, Gst.SeekFlags.FLUSH, 0); return; }
-      if (msg.type === Gst.MessageType.EOS || msg.type === Gst.MessageType.ERROR) { pb.set_state(Gst.State.NULL); bus.remove_signal_watch(); this.playing.delete(pb); if (done) done(); }
+      if (msg.type !== Gst.MessageType.EOS && msg.type !== Gst.MessageType.ERROR) return;
+      if (ent.loop && msg.type === Gst.MessageType.EOS) { pb.seek_simple(Gst.Format.TIME, Gst.SeekFlags.FLUSH, 0); return; }
+      this.halt(pb);
     });
-    pb._bus = bus; this.playing.add(pb); pb.set_state(Gst.State.PLAYING);
+    pb._ent = ent; return ent;
+  }
+  // Stops a sound, says it is done, and puts its player back.
+  halt(pb) {
+    if (!pb || !pb._ent || !this.playing.has(pb)) return;
+    const ent = pb._ent, done = ent.done; ent.done = null;
+    pb.set_state(Gst.State.NULL); this.playing.delete(pb);
+    if (this.idle.length < 24) this.idle.push(ent);
+    if (done) done();
+  }
+  start(path, vol, done, pan, loop) {
+    const ent = this.player(); if (!ent) { if (done) done(); return null; }
+    const pb = ent.pb; ent.done = done || null; ent.loop = !!loop;
+    pb.set_property("uri", GLib.filename_to_uri(path, null)); pb.set_property("volume", Math.max(0, Math.min(1.5, vol)));
+    if (ent.pano) ent.pano.set_property("panorama", Math.max(-1, Math.min(1, pan || 0)));
+    this.playing.add(pb); pb.set_state(Gst.State.PLAYING);
     return pb;
   }
   play(name, vol, pan, force) {
@@ -99,7 +120,7 @@ class Sounds {
     this.start(this.path(name), (vol === undefined ? 1 : vol) * S.volume / 100, null, pan);
   }
   playMusic(name, force) { if (!this.ok || (!this.win.S.music && !force) || !name || !this.ensure(name)) return; this.stopMusic(); this.music = this.start(this.path(name), 0.8 * this.win.S.volume / 100, () => { this.music = null; }); }
-  stopMusic() { if (this.music) { try { this.music.set_state(Gst.State.NULL); this.music._bus.remove_signal_watch(); } catch (e) { /* done */ } this.playing.delete(this.music); this.music = null; } }
+  stopMusic() { if (this.music) { const m = this.music; this.music = null; this.halt(m); } }
   // A rising tone: how far along you are.
   tone(pos) {
     if (!this.ok || !this.win.S.sounds) return;
@@ -118,7 +139,7 @@ class Sounds {
     this.amb.pb.set_property("volume", vol);
   }
   stopAmb() { if (this.amb) { this.amb.pb.set_state(Gst.State.NULL); this.amb.bus.remove_signal_watch(); this.amb = null; } }
-  stopAll() { for (const pb of this.playing) pb.set_state(Gst.State.NULL); this.playing.clear(); this.stopAmb(); this.music = null; if (this.maker) this.maker.force_exit(); }
+  stopAll() { for (const pb of [...this.playing]) this.halt(pb); this.stopAmb(); this.music = null; if (this.maker) this.maker.force_exit(); }
 }
 
 // ---- The characters' voices: Piper AI voices, one for each character ------------------------------------------------
@@ -206,7 +227,7 @@ class Booth {
   // Urgent lines go first and cut off the rest.
   add(text, who, urgent) {
     if (!this.win.S.voicesOn) { this.win.status(text); return; }
-    if (urgent) { this.queue = this.queue.filter(q => q.urgent); if (this.cur && this.curItem && !this.curItem.urgent) { try { this.cur.set_state(Gst.State.NULL); } catch (e) { /* done */ } const f = this.curDone; this.cur = null; if (f) f(); } this.queue.push({ text, who, urgent: true }); }
+    if (urgent) { this.queue = this.queue.filter(q => q.urgent); if (this.cur && this.curItem && !this.curItem.urgent) { const c = this.cur; this.cur = null; this.win.sounds.halt(c); } this.queue.push({ text, who, urgent: true }); }
     else { if (this.queue.length >= 6) { const i = this.queue.findIndex(q => !q.urgent); if (i >= 0) this.queue.splice(i, 1); } this.queue.push({ text, who }); }
     this.pump();
   }
@@ -230,7 +251,7 @@ class Booth {
     }
     this.cur = null; this.playing = false;
   }
-  stop() { this.token++; this.queue.length = 0; if (this.cur) { try { this.cur.set_state(Gst.State.NULL); } catch (e) { /* done */ } } this.cur = null; this.playing = false; this.win.speaker.stop(); }
+  stop() { this.token++; this.queue.length = 0; if (this.cur) { const c = this.cur; this.cur = null; this.win.sounds.halt(c); } this.playing = false; this.win.speaker.stop(); }
 }
 
 // Cairo pen for the pictures.
