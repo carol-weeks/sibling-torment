@@ -24,12 +24,15 @@ var ROLES = [
   { id: "alice", name: "Alice", voice: "en_US-kristin-medium", pitch: 1.25, rate: 1.05 },
   { id: "amy", name: "Amy", voice: "en_US-amy-medium", pitch: 1.35, rate: 1.1 },
   { id: "samual", name: "Samual", voice: "en_US-ryan-high", pitch: 0.85, rate: 1 },
-  { id: "mom", name: "Mom", voice: "en_US-hfc_female-medium", pitch: 1.05, rate: 1 }
+  { id: "mom", name: "Mom", voice: "en_US-hfc_female-medium", pitch: 1.05, rate: 1 },
+  { id: "grandma", name: "Grandma Rose, the twins' teacher", voice: "en_US-lessac-medium", pitch: 0.95, rate: 0.95 },
+  { id: "uncle", name: "Uncle Rex, Samual's teacher", voice: "en_US-norman-medium", pitch: 0.8, rate: 1 }
 ];
 var PIPER_VOICES = [["en_GB-alan-medium", "Alan, England"], ["en_US-kristin-medium", "Kristin, United States"], ["en_US-amy-medium", "Amy, United States"],
   ["en_US-ryan-high", "Ryan, United States"], ["en_US-hfc_female-medium", "Faith, United States"], ["en_US-lessac-medium", "Lessac, United States"],
   ["en_US-joe-medium", "Joe, United States"], ["en_US-hfc_male-medium", "Hal, United States"], ["en_GB-cori-high", "Cori, England"],
-  ["en_GB-jenny_dioco-medium", "Jenny, England"], ["en_GB-northern_english_male-medium", "Northern English man"], ["en_US-ljspeech-high", "Linda, United States"]];
+  ["en_GB-jenny_dioco-medium", "Jenny, England"], ["en_GB-northern_english_male-medium", "Northern English man"], ["en_US-ljspeech-high", "Linda, United States"],
+  ["en_US-norman-medium", "Norman, United States"], ["en_US-john-medium", "John, United States"], ["en_US-bryce-medium", "Bryce, United States"]];
 
 // ---- The holidays: the mansion's decorations ----------------------------------------------------------
 // sight: what a sister sees. sense: what Samual hears, smells and feels. spot: where the holiday surprise hides.
@@ -90,6 +93,7 @@ var ACTS = {
   porch: { room: "porch", sound: "swing", loud: 1.6, sam: "is rocking on the porch swing, listening to the birds", twin: "is rocking on the porch swing", both: "are swinging on the porch swing, giggling" },
   snack: { room: "dining", sound: "clink_eat", loud: 1.4, sam: "is eating a giant sandwich at the dining table", twin: "is eating cereal at the dining table", both: "are eating ice cream at the dining table" },
   lab: { room: "lab", sound: "bubble", loud: 2.0, sam: "is doing a science experiment of his own", twin: "is mixing something fizzy in the lab", both: "are mixing something purple in the lab" },
+  games: { room: "media", sound: "videogame", twinSound: "dancegame", loud: 2.2, sam: "is playing an audio game on the surround speakers, totally focused", twin: "is playing a dance game, stomping on the mat", both: "are singing karaoke on the stage, very badly" },
   phone: { room: "own", sound: "headphones", twinSound: "chatter", loud: 2.4, sam: "is listening to music on his headphones", twin: "is chatting on the phone and giggling", both: "are on a video call, giggling" }
 };
 
@@ -266,7 +270,7 @@ var BOOKS = [
   { id: "sneak", title: "Sneaking for Beginners", by: "Tippy Toes", tip: "When your target is making noise, move. When it goes quiet, freeze. Big brothers with sharp ears hear every footstep in the quiet. And if a floorboard creaks on one side, step around it the other way." },
   { id: "ears", title: "Ears Like an Owl", by: "Doctor Echo", tip: "People who are blind often learn to notice every sound: footsteps, breathing, the swish of a sleeve, even the way a room echoes. That makes them very hard to sneak up on, and very good at finding you by sound. When you sneak up on sighted people, listen for when they turn to look, and freeze." },
   { id: "comeback", title: "The Comeback Kid", by: "Wise Crack", tip: "In a tease-off, the best comeback turns the tease right back around, about the very same thing. A comeback that only says no is the weakest of all." },
-  { id: "map", title: "The Mansion Map", by: "Wiggins the Butler", tip: "The ground floor has the porch, the living room, the dining room, the kitchen, the den, the office, the library, the music room and the half bath. The science lab is in the basement. Twenty bedrooms, each with its own bathroom, fill the second and third floors." }
+  { id: "map", title: "The Mansion Map", by: "Wiggins the Butler", tip: "The ground floor has the porch, the living room, the dining room, the kitchen, the den, the office, the library, the music room, the Media Center and the half bath. The science lab and the Big Brother Academy are in the basement. Twenty bedrooms, each with its own bathroom, fill the second and third floors, and the Twins' Secret Clubhouse hides behind a bookcase on the third floor." }
 ];
 
 // ---- Teases ----------------------------------------------------------------------------------------------
@@ -306,6 +310,63 @@ var TEASES = {
     { t: "You lost a staring contest to a goldfish.", good: "That goldfish is a champion. You lost a hide-and-seek game to a lamp.", ok: "Goldfish don't blink. It's not fair.", bad: "I wasn't ready." }
   ]
 };
+
+// ---- Lessons: Grandma Rose teaches the twins, Uncle Rex teaches Samual ---------------------------------------
+// Each drill is played for real, with no one to catch you. sneak: ears (move in the noise) or eyes (freeze
+// when they look). creaks: squeaky floorboards. strike: one of the four prank styles. quiz: comebacks.
+var TEACHERS = {
+  twins: { role: "grandma", name: "Grandma Rose", room: "clubhouse", place: "the Twins' Secret Clubhouse",
+    about: "Grandma Rose, Mom's mother, who was the greatest prankster of her day. She teaches the twins in their secret clubhouse.",
+    hello: "Come in, my darlings, come in. Close the bookcase behind you. Your grandmother pranked her brothers for sixty years, and now it's your turn to learn.",
+    pass: ["That's my girl!", "Wonderful! You get that from me, you know.", "Perfect. Your brother doesn't stand a chance."],
+    fail: ["Oh, sweetie. Let's try that again.", "Not quite, dear. Practice makes perfect.", "Hmm. Your brother would have heard that a mile away."] },
+  samual: { role: "uncle", name: "Uncle Rex", room: "academy", place: "the Big Brother Academy",
+    about: "Uncle Rex, Mom's big brother, who has tormented her for thirty years and still does. He teaches Samual in the basement.",
+    hello: "Samual, my boy! Welcome to the Big Brother Academy. Your mom is my little sister, and I have pranked her every single day since nineteen ninety-six. Let's get to work.",
+    pass: ["Ha! That's my nephew!", "Beautiful. Your mother will be so annoyed.", "Excellent work, kid."],
+    fail: ["Whoa, whoa. Again.", "Not bad, but your sisters would have spotted that.", "Hmm. Let's run that one more time."] }
+};
+var LESSONS = {
+  twins: [
+    { name: "Sneaking past big ears", say: "Your brother hears everything, dears. So we hide our footsteps inside his noise. I'll play a recording of his snoring. Move while he snores, and freeze in the quiet.", drills: [{ t: "sneak", mode: "ears", steps: 5 }] },
+    { name: "Squeaky floorboards", say: "This old house creaks. When you hear a little creak on one side, there's a squeaky board ahead. Step around it the other way. A creak on the left, step right.", drills: [{ t: "sneak", mode: "ears", steps: 6, creaks: 0.6 }] },
+    { name: "Perfect timing", say: "Cold water, whoopee cushions, rubber spiders: it's all timing. Listen to the tone rise, and press Space right at the top, at the ding.", drills: [{ t: "strike", style: "timing" }, { t: "strike", style: "timing" }, { t: "strike", style: "timing" }] },
+    { name: "Quick fingers", say: "Feathers and glitter need quick fingers. When you hear go, tap Space as fast as you can until the bell.", drills: [{ t: "strike", style: "tap" }, { t: "strike", style: "tap" }] },
+    { name: "Aiming by ear", say: "Makeup and food coloring go exactly where they belong. Listen for each beep, and press its arrow: left, right, or Up for the high one in the middle.", drills: [{ t: "strike", style: "aim" }, { t: "strike", style: "aim" }] },
+    { name: "Steady hands", say: "Whipped cream and shaving cream take steady hands. Hold Space down, and let go right at the ding. Not too early, and never too late.", drills: [{ t: "strike", style: "hold" }, { t: "strike", style: "hold" }, { t: "strike", style: "hold" }] },
+    { name: "Lab safety", say: "Goggles on, girls. Every lab creation takes three steps: measure, stir and heat. Let's practice with water. Nothing explodes. Probably.", drills: [{ t: "strike", style: "hold", name: "Measure" }, { t: "strike", style: "aim", lr: true, name: "Stir" }, { t: "strike", style: "timing", name: "Heat" }] },
+    { name: "The perfect comeback", say: "When your brother teases you, never just say no. Take what he said, and turn it right back around on him. I'll pretend to be Samual. Ahem.", quiz: "atTwin" },
+    { name: "The final exam", say: "Your final exam, my darlings. Sneak up on my recording of Samual, mind the floorboards, then do two pranks perfectly. Make your grandmother proud.", drills: [{ t: "sneak", mode: "ears", steps: 7, creaks: 0.4 }, { t: "strike", style: "hold" }, { t: "strike", style: "aim" }] }
+  ],
+  samual: [
+    { name: "Sneaking on sisters who can see", say: "Your sisters have sharp eyes, but you have sharp ears, and that's better. Listen. When you hear a chair creak and one of them goes hm, she's looking around. Freeze. When she goes back to giggling, move.", drills: [{ t: "sneak", mode: "eyes", steps: 5 }] },
+    { name: "Squeaky floorboards", say: "The floors in this house snitch on you. A little creak on one side means a squeaky board ahead. Step around it the other way. Creak on the left, step right.", drills: [{ t: "sneak", mode: "eyes", steps: 6, creaks: 0.6 }] },
+    { name: "Perfect timing", say: "The whoopee cushion is an art, Samual. It's all timing. Listen to the tone rise, and press Space right at the top, at the ding.", drills: [{ t: "strike", style: "timing" }, { t: "strike", style: "timing" }, { t: "strike", style: "timing" }] },
+    { name: "Quick fingers", say: "Wind-up mice need winding. Fast. When you hear go, tap Space as fast as you can until the bell.", drills: [{ t: "strike", style: "tap" }, { t: "strike", style: "tap" }] },
+    { name: "Aiming by ear", say: "You'll be doing this by ear, which is how the pros do it anyway. Each beep, press its arrow: left, right, or Up for the high one in the middle.", drills: [{ t: "strike", style: "aim" }, { t: "strike", style: "aim" }] },
+    { name: "Steady hands", say: "Shaving cream in the slippers. Classic. I did it to your mother in nineteen ninety-eight. Hold Space down, and let go right at the ding.", drills: [{ t: "strike", style: "hold" }, { t: "strike", style: "hold" }, { t: "strike", style: "hold" }] },
+    { name: "Lab work", say: "Every great creation takes three steps: measure, stir and heat. Let's practice with plain water first.", drills: [{ t: "strike", style: "hold", name: "Measure" }, { t: "strike", style: "aim", lr: true, name: "Stir" }, { t: "strike", style: "timing", name: "Heat" }] },
+    { name: "The perfect comeback", say: "Your sisters will tease you, two against one. Never just deny it. Take what they said, and flip it right back. I'll be your sister. Ahem.", quiz: "atSam" },
+    { name: "The final exam", say: "Final exam, kid. Sneak up on my recording of your sisters, mind the floorboards, then pull off two pranks perfectly. Make your uncle proud.", drills: [{ t: "sneak", mode: "eyes", steps: 7, creaks: 0.4 }, { t: "strike", style: "timing" }, { t: "strike", style: "hold" }] }
+  ]
+};
+var LESSON_GIFTS = ["feather", "whipped", "water", "glitter", "makeup", "shaving", "coloring", "mice", "string"];
+
+// ---- The Media Center's sound library: every sound you need to know -----------------------------------------
+var SOUND_LIBRARY = [
+  ["snore", "Snoring. While Samual snores, you can move."], ["piano", "Samual's piano. Another good time to move."], ["videogame", "Samual's audio game in the Media Center."],
+  ["look", "A chair creaks and someone says hm: a sister is looking around. Freeze."], ["chatter", "The twins chatting and giggling."], ["dancegame", "A twin on the dance game."],
+  ["creak_warn", "A little creak on one side: a squeaky floorboard ahead. Step around it the other way."], ["creak", "A loud creak: you stepped on the squeaky board."],
+  ["heartbeat", "A heartbeat: they're getting suspicious."], ["caught", "Caught!"], ["tiptoe", "A tiptoe step."], ["cane_wood", "Samual's cane on a wooden floor."], ["cane_tile", "Samual's cane on tile."],
+  ["step_wood", "Footsteps on wood."], ["step_tile", "Footsteps on tile."], ["step_carpet", "Footsteps on carpet."], ["step_stone", "Footsteps on the stone porch."], ["door", "A door."], ["stairs", "The stairs."],
+  ["beep", "A beep: press the arrow for its side."], ["beep_mid", "A high beep in the middle: press Up arrow."], ["ding", "The ding: press Space, or let go of it."], ["go", "Go: start tapping."], ["bell_end", "Time's up."],
+  ["good", "A right answer."], ["bad", "A wrong answer."], ["miss", "Too late."], ["found", "You found something."], ["idea", "You got an idea for the lab."],
+  ["feather", "A feather."], ["whip", "Whipped cream."], ["hiss", "Shaving cream."], ["splash", "Cold water."], ["drip", "Food coloring."], ["brush", "Makeup."], ["squirt", "Shampoo."], ["squeak", "Wind-up toy mice."],
+  ["clink", "Ice cubes."], ["whoopee", "A whoopee cushion."], ["scuttle", "A rubber spider."], ["sparkle", "Glitter."], ["rustle", "Sticky notes."], ["crinkle", "Plastic wrap."], ["shake", "Salt."],
+  ["puff", "Baby powder."], ["alarm", "An alarm clock."], ["kazoo", "A kazoo."], ["pop", "Googly eyes."], ["string", "Silly string."],
+  ["pour", "Lab step one: pouring."], ["stir", "Lab step two: stirring."], ["bubble", "Lab step three: bubbling."], ["lab_success", "A lab creation worked."], ["fizzle", "A lab mix fizzled."],
+  ["laugh_twin", "The twins giggling."], ["laugh_sam", "Samual laughing."], ["crowd_ooh", "Ooh! A great comeback."], ["buzzer", "A weak comeback."]
+];
 
 // Levels come in ten chapters of fifteen.
 var CHAPTERS = ["Feathers and Foam", "Kitchen Chaos", "Bathroom Business", "Mad Science", "The Library of Mischief", "Upstairs, Downstairs",
@@ -354,6 +415,18 @@ var ROOMS = [
     sight: "A small half bathroom by the den, with a fancy sink and little soaps shaped like seashells.",
     sense: "A faucet drips. The little soaps are shaped like seashells. It echoes in here.",
     spots: [{ name: "the cabinet under the sink", items: ["powder", "shaving"] }, { name: "the mirror shelf", items: ["shampoo"], idea: "colorshampoo" }] },
+  { id: "media", name: "the Media Center", floor: 0, type: "media", step: "carpet", amb: "amb_media",
+    sight: "A home theater with a giant screen, rows of reclining seats, game consoles, a popcorn machine, a record player and a little karaoke stage.",
+    sense: "Speakers all around you: sound comes from every side, perfect for audio games. The seats are soft leather and hum when they recline. It smells like popcorn.",
+    spots: [{ name: "the popcorn machine", items: ["salt"] }, { name: "the game console drawer", items: ["mice", "alarm"] }, { name: "the karaoke closet", items: ["kazoo", "string"] }], media: true },
+  { id: "academy", name: "the Big Brother Academy", floor: -1, type: "academy", step: "wood", amb: "amb_quiet",
+    sight: "A basement workshop turned into a training room, with a chalkboard of prank diagrams and a trophy that says World's Most Annoying Brother. Uncle Rex sits in a folding chair, grinning.",
+    sense: "It smells like sawdust and old popcorn. Your hand finds the trophy on the shelf. Its plate says, in braille, World's Most Annoying Brother. Uncle Rex chuckles from his creaky folding chair.",
+    spots: [{ name: "Uncle Rex's toolbox", items: ["wrap", "whoopee"] }, { name: "the trophy shelf", items: [], empty: "Trophies for Most Annoying Brother, three years running. Uncle Rex's, all of them." }], school: "samual" },
+  { id: "clubhouse", name: "the Twins' Secret Clubhouse", floor: 2, type: "clubhouse", step: "wood", amb: "amb_house",
+    sight: "A secret room behind a sliding bookcase, with beanbags, fairy lights, a chalkboard full of prank plans, and a sign: No Brothers Allowed. Grandma Rose sits in a rocking chair, knitting.",
+    sense: "The giggling stops the moment you walk in. Your cane bumps a sign. Someone has stuck dots on it that spell, in braille: No Brothers Allowed. A rocking chair creaks, and knitting needles click.",
+    spots: [{ name: "the beanbags", items: ["feather", "glitter"] }, { name: "the prank plan box", items: ["sticky", "googly"] }], school: "twins" },
   { id: "lab", name: "the science lab", floor: -1, type: "lab", step: "tile", amb: "amb_lab",
     sight: "A real science lab in the basement, with bubbling beakers, a lab bench, safety goggles and a big red Do Not Touch button.",
     sense: "Beakers bubble and fizz. It smells like vinegar and adventure. The lab bench is cool and smooth, and everything has a braille label.",
@@ -408,11 +481,13 @@ var HELP = "Tormentt is a game about twin sisters, Alice and Amy, and their big 
   "When you find your target, choose Prank, and pick what to use. First you sneak up. Samual is blind and has amazing ears, so when you play a sister, step forward with the Up arrow only while he is making noise: snoring, playing piano, cooking. When it goes quiet, freeze. When you play Samual, you sneak up on your sisters by ear: when you hear a chair creak and someone say hm, they are looking around, so freeze until they go back to what they were doing. If you hear a floorboard creak on one side, step around it with the opposite arrow key: Left or Right.\n\n" +
   "Then do the prank. Each tool works its own way. Timing: press Space at the top of the rising tone. Tapping: press Space as fast as you can. Aiming: press the arrow key for each beep: left, right, or Up for the middle. Holding: hold Space down and let go when you hear the ding. On a touch screen, tap once to start and once to stop. R repeats the instructions, and S tells you how close you are and how suspicious they are.\n\n" +
   "If they get too suspicious, you're caught. Then you can talk your way out with a tease-off. You can also start a tease-off any time you're in the same room: they tease you, and you choose a comeback. The best comebacks turn the tease right back around.\n\n" +
+  "Lessons: the twins learn from Grandma Rose in the Twins' Secret Clubhouse on the third floor, and Samual learns from Uncle Rex in the Big Brother Academy in the basement. Nine lessons each, from sneaking to comebacks to a final exam, each played for real with no one to catch you. Every lesson you pass gives points and a gift. Choose Lessons on the home page, or walk there.\n\n" +
+  "The Media Center on the ground floor has a jukebox with every holiday tune, a sound library where you can hear every sound in the game and learn what it means, and replays of your best pranks.\n\n" +
   "Every level earns up to three stars: one for finishing, one for never getting caught, and one for doing your pranks really well. There are 150 levels in ten chapters. Daily goals give bonus points every day. Your progress is saved by itself, for each player who signs in.\n\n" +
   "Choose the mansion's decorations in the Decorations box: New Year's, Valentine's Day, Saint Patrick's Day, April Fools' Day, Easter, Mother's Day, Father's Day, Halloween, Thanksgiving, Christmas, or none. Each holiday hides a special surprise somewhere in its decorations. But no matter the day, they will torment each other.\n\n" +
-  "Keys: Escape goes back. F1 is this help. F2 turns the app voice for menus on or off. F3 turns sound effects on or off. F4 turns the room sounds on or off. On the home page, number keys choose. In a room: W to walk, B for your bag, M for the mission, P to prank, T to tease. In a prank: Up arrow steps, Left and Right step around, Space does it, R repeats, S is the status.";
+  "Keys: Escape goes back. F1 is this help. F2 turns the app voice for menus on or off. F3 turns sound effects on or off. F4 turns the room sounds on or off. On the home page, number keys choose: 9 is lessons and 0 is the Media Center. In a room: W to walk, L for the lab, the bookshelves, the Media Center or a lesson, B for your bag, M for the mission, P to prank, T to tease. In a prank: Up arrow steps, Left and Right step around, Space does it, R repeats, S is the status.";
 
-return { CHARS: CHARS, ROLES: ROLES, PIPER_VOICES: PIPER_VOICES, HOLIDAYS: HOLIDAYS, ACTS: ACTS, TOOLS: TOOLS, RECIPES: RECIPES, BOOKS: BOOKS, TEASES: TEASES,
+return { TEACHERS: TEACHERS, LESSONS: LESSONS, LESSON_GIFTS: LESSON_GIFTS, SOUND_LIBRARY: SOUND_LIBRARY, CHARS: CHARS, ROLES: ROLES, PIPER_VOICES: PIPER_VOICES, HOLIDAYS: HOLIDAYS, ACTS: ACTS, TOOLS: TOOLS, RECIPES: RECIPES, BOOKS: BOOKS, TEASES: TEASES,
   CHAPTERS: CHAPTERS, RANKS: RANKS, FLOORS: FLOORS, ROOMS: ROOMS, HELP: HELP };
 })();
 if (typeof module !== "undefined") module.exports = TMD;

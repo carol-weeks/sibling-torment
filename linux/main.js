@@ -94,11 +94,11 @@ class Sounds {
     pb._bus = bus; this.playing.add(pb); pb.set_state(Gst.State.PLAYING);
     return pb;
   }
-  play(name, vol, pan) {
-    const S = this.win.S; if (!this.ok || !S.sounds || this.playing.size > 16 || !this.ensure(name)) return;
+  play(name, vol, pan, force) {
+    const S = this.win.S; if (!this.ok || (!S.sounds && !force) || this.playing.size > 16 || !this.ensure(name)) return;
     this.start(this.path(name), (vol === undefined ? 1 : vol) * S.volume / 100, null, pan);
   }
-  playMusic(name) { if (!this.ok || !this.win.S.music || !name || !this.ensure(name)) return; this.stopMusic(); this.music = this.start(this.path(name), 0.8 * this.win.S.volume / 100, () => { this.music = null; }); }
+  playMusic(name, force) { if (!this.ok || (!this.win.S.music && !force) || !name || !this.ensure(name)) return; this.stopMusic(); this.music = this.start(this.path(name), 0.8 * this.win.S.volume / 100, () => { this.music = null; }); }
   stopMusic() { if (this.music) { try { this.music.set_state(Gst.State.NULL); this.music._bus.remove_signal_watch(); } catch (e) { /* done */ } this.playing.delete(this.music); this.music = null; } }
   // A rising tone: how far along you are.
   tone(pos) {
@@ -289,10 +289,10 @@ class Win {
   run(evs) {
     for (const e of evs || []) {
       if (e.hush) { this.booth.stop(); this.speaker.stop(); }
-      if (e.sound) this.sounds.play(e.sound, e.vol, e.pan);
+      if (e.sound) this.sounds.play(e.sound, e.vol, e.pan, e.force);
       if (e.tone !== undefined) this.sounds.tone(e.tone);
       if (e.amb !== undefined) this.sounds.ambience(e.amb, e.level);
-      if (e.music) this.sounds.playMusic(e.music);
+      if (e.music) this.sounds.playMusic(e.music, e.force);
       if (e.say) { if (e.who === "help") this.say(e.say, e.urgent, e.force); else this.booth.add(e.say, e.who, e.urgent); }
       if (e.quit) { GLib.idle_add(GLib.PRIORITY_DEFAULT, () => { this.quit(); return false; }); }
     }
@@ -430,6 +430,12 @@ async function selfTest(w) {
   for (let i = 0; i < 6 && w.view.id === "tease"; i++) { const k = G.tease.cur.opts.findIndex(o => o[0] === "good"); press(new RegExp("^" + (k + 1) + "\\. ")); fast(); }
   must(G.P.stats.teases === 1, "won a tease-off");
   w.act("holiday", "halloween"); w.act("go:porch"); await shot("l7-halloween");
+  // A lesson with Grandma Rose, through the window's buttons, and the Media Center.
+  w.act("home"); press(/^9\. Lessons with Grandma Rose/); press(/^4\. Quick fingers/); must(w.view.live, "a live lesson"); await pause(300); await shot("l8-lesson");
+  for (let i = 0; i < 4000 && G.live; i++) { const L = G.live; fast(); if (L.strike && L.phase === "strike" && L.strike.go) w.run(TM.key(G, "space")); await pause(12); }
+  for (let i = 0; i < 300 && w.view.id !== "lessondone"; i++) { fast(); await pause(20); }
+  must(w.view.id === "lessondone" && G.P.lessons.twins[3] >= 0.6, "passed a lesson: " + w.view.id);
+  w.act("home"); press(/^0\. The Media Center/); press(/^1\. The jukebox/); press(/Halloween tune/); await shot("l9-media"); fast();
   for (const a of ["home", "chapters", "chapter:0", "daily", "bag", "family", "help", "settings", "home"]) w.act(a);
   must(GLib.file_test(SAVE, GLib.FileTest.EXISTS), "saved");
   print("SELFTEST OK level " + G.P.unlocked + ", " + G.P.points + " points, " + w.booth.spoken + " lines spoken");

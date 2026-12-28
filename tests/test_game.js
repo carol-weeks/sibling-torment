@@ -47,7 +47,7 @@ function playLive(sloppy) {
     const L = G.live;
     run(TM.tick(G, 0.05, false));
     if (!G.live || G.live !== L) break;
-    if (L.kind === "prank" && L.phase === "sneak") {
+    if ((L.kind === "prank" || L.kind === "lesson") && L.phase === "sneak") {
       const safe = L.mode === "ears" ? L.cover : !L.look;
       if (sloppy) { if (L.t - last > 0.3) { last = L.t; run(TM.key(G, "up")); } continue; }
       if (L.creak) { run(TM.key(G, L.creak < 0 ? "right" : "left")); continue; }
@@ -88,6 +88,8 @@ function make(recipe) {
 }
 function tease() {
   goTo(G.P.lv.tRoom); run(TM.act(G, "teasestart")); must(G.page.id === "tease", "tease page");
+  // You answer teases aimed at you: Samual answers his sisters, a twin answers Samual.
+  must(G.tease.bank === (G.P.as === "samual" ? "atSam" : "atTwin"), "the right teases for " + G.P.as + ": " + G.tease.bank);
   for (let i = 0; i < 6 && G.page.id === "tease"; i++) { const k = G.tease.cur.opts.findIndex(o => o[0] === "good"); run(TM.act(G, "comeback:" + k)); }
 }
 const usedTools = ["feather", "whipped", "shaving", "coloring", "water", "ice", "makeup", "shampoo", "mice", "salt", "powder", "alarm"];
@@ -142,6 +144,38 @@ D.HOLIDAYS.forEach(h => { [h.jingle, h.sfx].forEach(s => { if (s && !sounds.has(
 must(missing.size === 0, "every sound exists: missing " + [...missing].join(", "));
 const roles = new Set(D.ROLES.map(r => r.id).concat(["help"]));
 must(allEv.every(e => !e.say || roles.has(e.who)), "every line has a voice: " + (allEv.find(e => e.say && !roles.has(e.who)) || {}).who);
+
+// Lessons: all nine on each side, played by a careful player.
+for (const as of ["amy", "samual"]) {
+  run(TM.act(G, "as", as)); run(TM.act(G, "home"));
+  const side = as === "samual" ? "samual" : "twins", before = G.P.points;
+  for (let i = 0; i < 9; i++) {
+    run(TM.act(G, "lessons")); must(G.page.id === "lessons", "lessons page");
+    run(TM.act(G, "lesson:" + i));
+    if (G.page.id === "quiz") { for (let r = 0; r < 3 && G.page.id === "quiz"; r++) run(TM.act(G, "quizpick:" + G.quiz.cur.opts.findIndex(o => o[0] === "good"))); }
+    else { must(G.page.id === "lesson" && TM.view(G).live, "lesson " + i + " is live"); playLive(); }
+    must(G.page.id === "lessondone", side + " lesson " + i + " ended: " + G.page.id);
+    must((G.P.lessons[side] || {})[i] >= 0.6, side + " lesson " + i + " passed: " + (G.P.lessons[side] || {})[i]);
+  }
+  must(G.P.points >= before + 900, side + ": 100 points for each lesson");
+  console.log(side + " lessons: " + Object.values(G.P.lessons[side]).map(x => Math.round(x * 100)).join(", "));
+}
+// A sloppy sneak fails the first lesson.
+run(TM.act(G, "as", "alice")); run(TM.act(G, "lesson:0")); playLive(true);
+console.log("A sloppy first lesson: " + TM.view(G).lines[0]);
+must(G.page.id === "lessondone", "sloppy lesson ended");
+// The lesson rooms: only the right side takes lessons there.
+run(TM.act(G, "free"));
+run(TM.act(G, "go:clubhouse")); must(TM.view(G).items.some(it => it.act === "lessonsroom"), "the twins take lessons in the clubhouse");
+run(TM.act(G, "go:academy")); must(!TM.view(G).items.some(it => it.act === "lessonsroom"), "no lessons for a twin in the academy");
+must(TM.view(G).lines.some(l => /Only Samual/.test(l)), "Uncle Rex sends the twins away");
+run(TM.act(G, "go:media")); must(TM.view(G).items.some(it => it.act === "mediaroom"), "the Media Center is in the mansion");
+run(TM.act(G, "mediaroom")); must(G.page.id === "media", "media page");
+run(TM.act(G, "jukebox")); for (const it of TM.view(G).items.filter(x => /^tune:/.test(x.act))) { const ev = run(TM.act(G, it.act)); must(ev.some(e => e.music && TS.SOUND_NAMES.includes(e.music)), "tune plays: " + it.act); }
+run(TM.act(G, "soundlib")); const libs = TM.view(G).items.filter(x => /^hear:/.test(x.act)); must(libs.length > 40, "sound library");
+for (const it of libs) { const ev = run(TM.act(G, it.act)); must(ev.some(e => e.sound && TS.SOUND_NAMES.includes(e.sound)), "sound plays: " + it.act); }
+run(TM.act(G, "replays")); must(G.P.videos.length === 12, "12 replays kept"); const rp = run(TM.act(G, "replay:0")); must(rp.some(e => e.say) && rp.some(e => e.sound), "a replay plays");
+run(TM.act(G, "media")); must(TM.view(G).back === "home", "media from home goes back home");
 
 // Saving, signing out, and the PIN.
 const saved = JSON.parse(JSON.stringify(G.store));

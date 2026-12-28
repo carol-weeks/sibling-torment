@@ -16,7 +16,7 @@
 // G.pv changes whenever the page changes. G.dirty is true when the store should be saved.
 "use strict";
 var TM = (function () {
-var D = TMD, VERSION = "1.0.0", NAME = "Tormentt", LEVELS = 150;
+var D = TMD, VERSION = "1.1.0", NAME = "Tormentt", LEVELS = 150;
 var ROOM = {}; D.ROOMS.forEach(function (r) { ROOM[r.id] = r; });
 var HOL = {}; D.HOLIDAYS.forEach(function (h) { HOL[h.id] = h; });
 
@@ -58,7 +58,7 @@ function fillSettings(s) {
 function newPlayer(name, pin, as, holiday) {
   return { id: "p" + Date.now().toString(36) + Math.floor(rng() * 1e6).toString(36), name: name, pin: pin || "", as: D.CHARS[as] ? as : "alice", holiday: HOL[holiday] ? holiday : "none",
     unlocked: 1, stars: {}, best: {}, points: 0, bag: {}, known: {}, read: {}, visited: {}, stats: { pranks: 0, teases: 0, made: 0, caught: 0, levels: 0 },
-    daily: null, streak: 0, lastAll: "", lv: null, momHoliday: "" };
+    daily: null, streak: 0, lastAll: "", lv: null, momHoliday: "", lessons: {}, videos: [] };
 }
 function fixPlayer(p) {
   var d = newPlayer(p.name || "Player", p.pin, p.as, p.holiday);
@@ -77,6 +77,7 @@ function newGame(store, plat) {
   return { store: store, S: store.settings, plat: plat, P: null, page: { id: "signin" }, pv: 1, live: null, dirty: false, tease: null };
 }
 function today(G) { return G.plat.today ? G.plat.today() : dayOf(new Date()); }
+function side(P) { return P.as === "samual" ? "samual" : "twins"; }
 function holiday(G) { return HOL[(G.P && G.P.holiday) || "none"] || HOL.none; }
 function rank(points) { var r = D.RANKS[0][1]; D.RANKS.forEach(function (x) { if (points >= x[0]) r = x[1]; }); return r; }
 function nextRank(points) { for (var i = 0; i < D.RANKS.length; i++) if (points < D.RANKS[i][0]) return D.RANKS[i]; return null; }
@@ -88,7 +89,7 @@ var TOOL_ORDER = ["feather", "whipped", "shaving", "coloring", "water", "ice", "
   "spider", "googly", "wrap", "whoopee", "kazoo", "string"];
 var RECIPE_ORDER = ["rainbowfoam", "arctic", "bluecream", "rainbowice", "colorshampoo", "shampoomice", "saltysundae", "clownkit", "snowpillow", "tickleturbo",
   "glittercard", "spiderparade", "stickydoor", "whoopeedeluxe", "kazooalarm", "foamcannon"];
-var ACT_ORDER = ["sleep", "cook", "tv", "music", "nap", "homework", "porch", "snack", "read", "lab", "phone"];
+var ACT_ORDER = ["sleep", "cook", "tv", "music", "nap", "homework", "porch", "snack", "read", "lab", "phone", "games"];
 function toolsFor(c) { return TOOL_ORDER.slice(0, Math.min(TOOL_ORDER.length, 6 + 2 * c)); }
 function recipesFor(c) { var t = toolsFor(c); return RECIPE_ORDER.filter(function (r) { return t.indexOf(D.RECIPES[r].a) >= 0 && t.indexOf(D.RECIPES[r].b) >= 0; }); }
 function catsFor(c) { var seen = {}; toolsFor(c).forEach(function (t) { D.TOOLS[t].cats.forEach(function (k) { if (CAT_WORDS[k]) seen[k] = 1; }); }); return Object.keys(seen); }
@@ -219,7 +220,7 @@ function ensureDaily(G) {
   var r = makeRng(hash(d + P.id)), c = Math.floor((P.unlocked - 1) / 15), tool = r.pick(toolsFor(c));
   var pool = [["levels", "Finish 2 levels", 2], ["pranks", "Pull off 3 pranks", 3], ["tool:" + tool, "Prank someone with " + D.TOOLS[tool].name, 1],
     ["lab", "Make 2 things in the science lab", 2], ["tease", "Win a tease-off", 1], ["books", "Read 2 books in the library", 2], ["rooms", "Visit 12 different rooms", 12],
-    ["points", "Earn 600 mischief points", 600], ["stealth", "Finish a prank before anyone gets even a little suspicious", 1]];
+    ["points", "Earn 600 mischief points", 600], ["stealth", "Finish a prank before anyone gets even a little suspicious", 1], ["lesson", "Pass a lesson with " + D.TEACHERS[side(P)].name, 1]];
   if (P.holiday !== "none") pool.push(["holiday", "Use a holiday surprise from the decorations", 1]);
   P.daily = { date: d, rooms: {}, goals: r.shuffle(pool).slice(0, 3).map(function (x) { return { id: x[0], text: x[1], need: x[2], have: 0, done: false }; }), all: false };
   G.dirty = true;
@@ -295,7 +296,8 @@ function view(G) {
           { t: "choose", label: "Mansion decorations", options: D.HOLIDAYS.map(function (h) { return [h.id, h.name]; }), value: P.holiday, act: "holiday" },
           b("3. Daily goals: " + P.daily.goals.filter(function (g) { return g.done; }).length + " of 3 done", "daily", "3"),
           b("4. Free play: explore the mansion, no mission", "free", "4"), b("5. My bag, creations and recipes", "bag", "5"), b("6. Meet the family", "family", "6"),
-          b("7. Settings", "settings", "7"), b("8. Help: how to play", "help", "8"), b("Sign out", "signout"), G.plat.canQuit ? b("Quit", "quit") : null].filter(Boolean) };
+          b("7. Settings", "settings", "7"), b("8. Help: how to play", "help", "8"),
+          b("9. Lessons with " + D.TEACHERS[side(P)].name + ": " + lessonsPassed(P) + " of 9 passed", "lessons", "9"), b("0. The Media Center: the jukebox, the sound library and prank replays", "media", "0"), b("Sign out", "signout"), G.plat.canQuit ? b("Quit", "quit") : null].filter(Boolean) };
     }
     case "chapters": return { id: "chapters", title: "Choose a level", lines: ["Ten chapters of fifteen levels. Finish a level to open the next."],
       items: D.CHAPTERS.map(function (name, i) { var from = i * 15 + 1, st = 0; for (var n = from; n < from + 15; n++) st += P.stars[n] || 0; return b("Chapter " + (i + 1) + ": " + name + ", levels " + from + " to " + (from + 14) + (from > P.unlocked ? ", locked" : ", " + st + " of 45 stars"), "chapter:" + i); }).concat([b("Back", "home")]), back: "home" };
@@ -304,7 +306,7 @@ function view(G) {
       return { id: "chapter", title: "Chapter " + (p.ch + 1) + ": " + D.CHAPTERS[p.ch], lines: [], items: its.concat([b("Back", "chapters")]), back: "chapters" }; }
     case "daily": return { id: "daily", title: "Daily goals for today", lines: dailyLines(G), items: [b("Back", "home", null, true)], back: "home" };
     case "bag": return { id: "bag", title: "My bag", lines: bagLines(P), items: [b("Back", P.lv && p.from === "room" ? "room" : "home", null, true)], back: P.lv && p.from === "room" ? "room" : "home" };
-    case "family": return { id: "family", title: "Meet the family", lines: [D.CHARS.alice.about, D.CHARS.amy.about, D.CHARS.samual.about, "Mom, who has given up on asking for one day without pranks.", "And Wiggins, the butler, who tells the story and has seen everything."], items: [b("Back", "home", null, true)], back: "home" };
+    case "family": return { id: "family", title: "Meet the family", lines: [D.CHARS.alice.about, D.CHARS.amy.about, D.CHARS.samual.about, "Mom, who has given up on asking for one day without pranks.", D.TEACHERS.twins.about, D.TEACHERS.samual.about, "And Wiggins, the butler, who tells the story and has seen everything."], items: [b("Back", "home", null, true)], back: "home" };
     case "help": return { id: "help", title: "How to play Tormentt", lines: D.HELP.split("\n\n").concat(soundGuide()), items: [b("Back", P ? (P.lv && p.from === "room" ? "room" : "home") : "signinpage", null, true)], back: P ? (P.lv && p.from === "room" ? "room" : "home") : "signinpage" };
     case "settings": return settingsView(G, b);
     case "room": return roomView(G, b, text);
@@ -323,9 +325,126 @@ function view(G) {
     case "done": return { id: "done", title: p.title, lines: p.lines, items: [b("Continue", "afterprank", null, true)], back: "afterprank" };
     case "complete": return { id: "complete", title: p.title, lines: p.lines, items: [p.next ? b("Next: level " + p.next, "play:" + p.next, null, true) : null, b("Play this level again", "play:" + p.n), b("Home", "home", null, !p.next)].filter(Boolean), back: "home" };
     case "leave": return { id: "leave", title: "Leave the level?", lines: ["Your bag stays with you. You can come back to this level from the home page, right where you left it, or start it again."], items: [b("Go home, and keep my place", "home", null, true), b("Give up this level", "giveup"), b("Stay", "room")], back: "room" };
-    case "prank": case "labwork": return liveView(G);
+    case "prank": case "labwork": case "lesson": return liveView(G);
+    case "lessons": return lessonsView(G, b);
+    case "quiz": return quizView(G, b);
+    case "lessondone": return { id: "lessondone", title: p.title, lines: p.lines, items: [b("Back to the lessons", "lessons", null, true), p.again !== undefined ? b("Try this lesson again", "lesson:" + p.again) : null].filter(Boolean), back: "lessons" };
+    case "media": return mediaView(G, b);
+    case "jukebox": return { id: "jukebox", title: "The jukebox", lines: ["Every tune in the mansion. Choose one to play it."], items: JUKEBOX.map(function (j) { return b(j[1], "tune:" + j[0]); }).concat([b("Back", "media")]), back: "media" };
+    case "soundlib": return { id: "soundlib", title: "The sound library", lines: ["Every sound you need to know. Choose one to hear it."], items: D.SOUND_LIBRARY.map(function (x) { return b(x[1], "hear:" + x[0]); }).concat([b("Back", "media")]), back: "media" };
+    case "replays": return { id: "replays", title: "Prank replays", lines: [P.videos.length ? "Your latest pranks, newest first. Choose one to watch it again." : "No replays yet. Pull off a prank, and it shows up here."],
+      items: P.videos.map(function (v, i) { return b((i + 1) + ". " + D.CHARS[v.as].name + " pranks " + D.CHARS[v.tid].name + " with " + itemName(v.item) + ", " + v.pts + " points", "replay:" + i); }).concat([b("Back", "media")]), back: "media" };
   }
   return { id: "x", title: NAME, lines: [], items: [b("Home", "home")] };
+}
+// ---- The Media Center ------------------------------------------------------------------------------------------------
+var JUKEBOX = D.HOLIDAYS.filter(function (h) { return h.jingle; }).map(function (h) { return [h.jingle, "The " + h.name + " tune"]; }).concat([["win", "The level complete fanfare"], ["tease_win", "The tease-off winner's tune"], ["lose", "The sad trombone"], ["musicbox", "The music box"]]);
+function mediaView(G, b) {
+  var P = G.P, from = G.page.from === "room" && P.lv ? "room" : "home";
+  return { id: "media", title: "The Media Center", lines: [P.as === "samual" ? "You settle into the soft leather seat. The surround speakers hum, ready." : "The giant screen glows. The popcorn machine pops.", "Everything here is for fun. Nothing gets used up."],
+    items: [b("1. The jukebox: every tune in the mansion", "jukebox", "1", true), b("2. The sound library: hear every sound and what it means", "soundlib", "2"), b("3. Prank replays: " + P.videos.length + " saved", "replays", "3"), b("Back", from)], back: from };
+}
+// ---- Lessons --------------------------------------------------------------------------------------------------------
+function lessonsPassed(P) { var n = 0, l = P.lessons[side(P)] || {}; for (var k in l) if (l[k] >= 0.6) n++; return n; }
+function lessonsView(G, b) {
+  var P = G.P, sd = side(P), te = D.TEACHERS[sd], best = P.lessons[sd] || {}, from = G.page.from || (P.lv && P.lv.room === te.room ? "room" : "home");
+  G.page.from = from;
+  return { id: "lessons", title: "Lessons with " + te.name, lines: [te.about, "Nine lessons. Pass one with a score of 60 or more. Each one you pass the first time gives 100 points and a gift."],
+    items: D.LESSONS[sd].map(function (l, i) { var sc = best[i]; return b((i + 1) + ". " + l.name + (sc === undefined ? "" : sc >= 0.6 ? ", passed with " + Math.round(sc * 100) : ", best so far " + Math.round(sc * 100)), "lesson:" + i, String(i + 1), i === 0 && sc === undefined); }).concat([b("Back", from === "room" ? "room" : "home")]), back: from === "room" ? "room" : "home" };
+}
+function teacher(P) { return D.TEACHERS[side(P)]; }
+function startLesson(G, i) {
+  var P = G.P, sd = side(P), les = D.LESSONS[sd][i]; if (!les) return [];
+  var te = teacher(P), first = !P.lessons[sd], ev = [{ hush: true }, { amb: ROOM[te.room].amb, level: 0.5 }];
+  if (first) ev.push(say(te.hello, te.role));
+  if (les.quiz) {
+    G.quiz = { bank: les.quiz, lesson: i, order: rng.shuffle(D.TEASES[les.quiz].map(function (_, k) { return k; })).slice(0, 3), round: 0, good: 0, last: "" };
+    go(G, "quiz", { from: G.page.from });
+    ev.push(say(les.name + ". " + les.say, te.role));
+    return ev.concat(quizRound(G));
+  }
+  var L = { kind: "lesson", lesson: i, i: -1, qs: [], phase: "intro", t: 0, rng: makeRng((Date.now() & 0x7fffffff) || 9), speed: DIFF[G.S.level].speed, alert: DIFF[G.S.level].susp, from: G.page.from };
+  go(G, "lesson", { from: G.page.from }); G.live = L;
+  ev.push(say(les.name + ". " + les.say, te.role));
+  return ev.concat(nextDrill(G, L));
+}
+function drillInstr(G, L) {
+  var d = D.LESSONS[side(G.P)][L.lesson].drills[L.i]; if (!d) return "";
+  if (d.t === "sneak") return (d.mode === "ears" ? "Sneak " + d.steps + " steps with Up arrow. Move only while he snores. Freeze in the quiet." : "Sneak " + d.steps + " steps with Up arrow. Freeze when you hear the chair creak and the hm.") + (d.creaks ? " Step around squeaky boards with the opposite arrow." : "");
+  return (d.name ? d.name + ". " : "") + (d.lr ? INSTR.aimLR : INSTR[d.style]);
+}
+function nextDrill(G, L) {
+  L.i++; var les = D.LESSONS[side(G.P)][L.lesson], d = les.drills[L.i];
+  if (!d) return endLesson(G, L);
+  L.phase = "intro"; L.t = 0; L.strike = null; L.d = d;
+  if (d.t === "sneak") { Object.assign(L, { mode: d.mode, need: d.steps, done: 0, susp: 0, cover: false, coverAt: 0.5, look: false, lookAt: 2.5, creak: null, creaks: d.creaks || 0, sound: d.mode === "ears" ? "snore" : "chatter", loud: d.mode === "ears" ? 1.8 : 2.4 }); }
+  else L.strike = newStrike(d.style, { speed: L.speed, rng: L.rng, lr: d.lr, len: d.lr ? 6 : undefined });
+  return [say((les.drills.length > 1 ? "Drill " + (L.i + 1) + " of " + les.drills.length + ". " : "") + drillInstr(G, L), "narrator")];
+}
+function lessonTick(G, L, dt, busy) {
+  if (L.phase === "intro") { if (!busy && L.t > 0.5) { L.phase = L.d.t === "sneak" ? "sneak" : "strike"; L.t = 0; } return []; }
+  if (L.phase === "sneak") { var ev = sneakTick(L, dt); return L.susp >= 100 ? ev.concat(drillDone(G, L, 0, "They would have caught you!")) : ev; }
+  if (L.phase === "strike") { var e2 = strikeTick(L.strike, dt); return L.strike.done ? e2.concat(drillDone(G, L, L.strike.q)) : e2; }
+  if (L.phase === "between") { if (!busy && L.t > 0.6) return nextDrill(G, L); return []; }
+  if (L.phase === "over") { if (!busy && L.t > 0.8) { var p = L.after; G.live = null; go(G, "lessondone", p); return [{ amb: G.P.lv ? ROOM[G.P.lv.room].amb : null, level: 1 }]; } }
+  return [];
+}
+function drillDone(G, L, q, why) {
+  var te = teacher(G.P); L.qs.push(clamp(q, 0, 1)); L.phase = "between"; L.t = 0;
+  return [snd(q >= 0.6 ? "good" : "bad"), say((why ? why + " " : "") + "You scored " + Math.round(q * 100) + ". " + rng.pick(q >= 0.6 ? te.pass : te.fail), te.role)];
+}
+function lessonKey(G, L, k) {
+  if (L.phase === "over") return [];
+  if (k === "escape") { G.live = null; go(G, "lessons", { from: L.from }); return [{ hush: true }, help("You leave the lesson. Come back any time.")]; }
+  if (k === "r") return [{ hush: true }, say(drillInstr(G, L), "narrator", true)];
+  if (k === "s") return [help("Lesson " + (L.lesson + 1) + ", drill " + (L.i + 1) + ". " + (L.phase === "sneak" ? (L.need - L.done) + " steps to go, " + suspWord(L.susp) + "." : ""))];
+  if (L.phase === "sneak") {
+    if (k === "up") { var ev = stepCore(G, L); if (L.susp >= 100) return ev.concat(drillDone(G, L, 0, "They would have caught you!")); if (L.done >= L.need) return ev.concat(snd("arrive", 0, 0.6), drillDone(G, L, 1 - L.susp / 100)); return ev.concat(maybeCreak(L)); }
+    if (k === "left" || k === "right") { var e3 = sideKey(L, k); return L.susp >= 100 ? e3.concat(drillDone(G, L, 0, "They would have caught you!")) : e3; }
+    return [];
+  }
+  if (L.phase === "strike") { var e4 = strikeKey(L.strike, k); return L.strike.done ? e4.concat(drillDone(G, L, L.strike.q)) : e4; }
+  return [];
+}
+function lessonResult(G, i, score) {
+  var P = G.P, sd = side(P), les = D.LESSONS[sd][i], te = teacher(P), best = P.lessons[sd] = P.lessons[sd] || {}, was = best[i], ev = [], lines = [];
+  var passed = score >= 0.6, firstPass = passed && !(was >= 0.6);
+  best[i] = Math.max(was || 0, score); G.dirty = true;
+  lines.push("You scored " + Math.round(score * 100) + ". " + (passed ? "You passed!" : "You need 60 to pass. Try again!"));
+  if (firstPass) {
+    var gift = D.LESSON_GIFTS[i % D.LESSON_GIFTS.length]; P.points += 100; P.bag[gift] = Math.min(9, (P.bag[gift] || 0) + 1);
+    lines.push("Plus 100 mischief points, and " + te.name + " gives you " + D.TOOLS[gift].name + " for your bag.");
+    ev = ev.concat(bump(G, "lesson"));
+  }
+  if (passed && lessonsPassed(P) === 9 && firstPass) lines.push("You passed every lesson! " + te.name + " hands you a diploma: Master of Mischief, with honors.");
+  ev.unshift({ music: passed ? "tease_win" : null }, say(lines.join(" "), te.role));
+  return { title: les.name + (passed ? ": passed!" : ": not yet"), lines: lines, again: i, ev: ev };
+}
+function endLesson(G, L) {
+  var score = L.qs.reduce(function (a, b) { return a + b; }, 0) / L.qs.length, r = lessonResult(G, L.lesson, score);
+  L.phase = "over"; L.t = 0; L.after = r;
+  return r.ev;
+}
+function quizRound(G) {
+  var x = G.quiz, tz = D.TEASES[x.bank][x.order[x.round]];
+  x.cur = { t: tz.t, opts: rng.shuffle([["good", tz.good], ["ok", tz.ok], ["bad", tz.bad]]) }; G.pv++;
+  return [say(tz.t, teacher(G.P).role)];
+}
+function quizView(G, b) {
+  var x = G.quiz, te = teacher(G.P);
+  return { id: "quiz", title: "The perfect comeback: round " + (x.round + 1) + " of 3", lines: [x.last, te.name + " says: " + x.cur.t, "Choose the best comeback."].filter(Boolean),
+    items: x.cur.opts.map(function (o, i) { return b((i + 1) + ". " + o[1], "quizpick:" + i, String(i + 1)); }).concat([b("Leave the lesson", "lessons")]), back: "lessons" };
+}
+function quizPick(G, i) {
+  var x = G.quiz, o = x.cur.opts[i], te = teacher(G.P); if (!o) return [];
+  var ev = [{ hush: true }, say(o[1], G.P.as)];
+  if (o[0] === "good") { x.good++; x.last = "Yes! You turned it right around."; ev.push(snd("crowd_ooh"), say(rng.pick(["Yes! You turned it right around on them.", "Ooh, that's the one. Right back at them."]), te.role)); }
+  else if (o[0] === "ok") { x.last = "Fine, but it doesn't bite back."; ev.push(snd("shrug"), say("That's fine, but it doesn't bite back. Turn their words around.", te.role)); }
+  else { x.last = "Never just say no!"; ev.push(snd("buzzer"), say("Never just say no. That's the weakest comeback of all.", te.role)); }
+  x.round++;
+  if (x.round < 3) return ev.concat(quizRound(G));
+  var r = lessonResult(G, x.lesson, x.good / 3); G.quiz = null; go(G, "lessondone", r);
+  return ev.concat(r.ev);
 }
 function starWords(n) { return n ? n + (n === 1 ? " star." : " stars.") : "Not done yet."; }
 function shortGoal(d) {
@@ -410,10 +529,12 @@ function roomView(G, b, text) {
   if (here) { items.push(b("P. Prank " + t, "pick", "p", true)); items.push(b("T. Tease " + t + ": a tease-off", "teasestart", "t")); }
   if (room.lab) items.push(b("L. Use the lab bench: mix two things", "lab", "l", !here));
   if (room.books) items.push(b("L. Browse the bookshelves", "books", "l", !here));
+  if (room.media) items.push(b("L. Use the Media Center: the jukebox, the sound library and prank replays", "mediaroom", "l", !here));
+  if (room.school && room.school === side(P)) items.push(b("L. Take a lesson with " + D.TEACHERS[room.school].name, "lessonsroom", "l", !here));
   spots.forEach(function (s, i) { var done = lv.searched[room.id + ":" + i]; items.push(b((i + 1) + ". " + (P.as === "samual" ? "Feel around " : "Search ") + s.name + (done ? ", searched" : ""), "search:" + i, String(i + 1))); });
   items.push(b("W. Walk to another room", "walk", "w", !here && !room.lab && !room.books), b("B. My bag", "bagroom", "b"), b("M. Mission: " + (lv.free ? "free play" : shortGoal(levelDef(lv.n))), "mission", "m"),
     b("Help", "helproom"), b("Leave the level", "leave"));
-  var lines = [roomDesc(G, room), decor(G, room), here ? peopleLine(G, room) : (T(G).name + " is in " + ROOM[lv.tRoom].name + ".")].filter(Boolean);
+  var lines = [roomDesc(G, room), room.school && room.school !== side(P) ? (room.school === "twins" ? "Grandma Rose looks up from her knitting. Only the twins take lessons here, young man. Shoo!" : "Uncle Rex waves at you. Sorry, girls. Only Samual takes lessons here. Big brother business.") : "", decor(G, room), here ? peopleLine(G, room) : (T(G).name + " is in " + ROOM[lv.tRoom].name + ".")].filter(Boolean);
   return { id: "room", title: cap(room.name) + ", " + D.FLOORS.filter(function (f) { return f.n === room.floor; })[0].name, lines: lines, items: items, back: "leave", scene: scene(G) };
 }
 function walkView(G, b) {
@@ -513,7 +634,7 @@ function startPrank(G, id) {
   P.bag[id]--; G.dirty = true;
   var tid = lv.target, d = levelDef(lv.n || P.unlocked), df = DIFF[G.S.level];
   var L = { kind: "prank", item: id, mode: tid === "samual" ? "ears" : "eyes", phase: "intro", t: 0, need: d.steps, done: 0, susp: 0, alert: d.alert * df.susp * (tid === "twins" ? 1.2 : 1),
-    speed: d.speed * df.speed, cover: false, coverAt: 0.8, look: false, lookAt: 3, creak: null, strike: null, ev: [], said50: false, said75: false, rng: makeRng((Date.now() & 0x7fffffff) || 3), level: d.n, tname: T(G).name };
+    speed: d.speed * df.speed, cover: false, coverAt: 0.8, look: false, lookAt: 3, creak: null, strike: null, ev: [], said50: false, said75: false, rng: makeRng((Date.now() & 0x7fffffff) || 3), level: d.n, tname: T(G).name, sound: actSound(lv.tAct, tid), loud: D.ACTS[lv.tAct].loud, creaks: d.n >= 3 ? 0.3 : 0 };
   go(G, "prank"); G.live = L;
   var ev = [{ hush: true }, { amb: ROOM[lv.room].amb, level: 0.45 }, say(rng.pick(SNEAK_LINES[P.as]), P.as)];
   ev.push(say(sneakInstr(G, L, d.n <= 3)));
@@ -530,20 +651,9 @@ function liveTick(G, dt, busy) {
   var L = G.live; if (!L) return [];
   L.t += dt; var ev = [];
   if (L.kind === "lab") return labTick(G, L, dt, busy);
+  if (L.kind === "lesson") return lessonTick(G, L, dt, busy);
   if (L.phase === "intro") { if (!busy && L.t > 0.6) { L.phase = "sneak"; L.t = 0; L.coverAt = 0.5; } return ev; }
-  if (L.phase === "sneak") {
-    var snd1 = actSound(G.P.lv.tAct, G.P.lv.target), loud = D.ACTS[G.P.lv.tAct].loud;
-    if (L.mode === "ears") {
-      if (!L.cover && L.t >= L.coverAt) { L.cover = true; L.coverEnd = L.t + loud; ev.push(snd(snd1, 0, 0.9)); }
-      if (L.cover && L.t >= L.coverEnd) { L.cover = false; L.coverAt = L.t + (0.9 + L.rng() * 1.5) / L.speed; }
-    } else {
-      if (L.t >= L.coverAt) { L.coverAt = L.t + loud + 0.2; ev.push(snd(snd1, 0, 0.55)); }
-      if (!L.look && L.t >= L.lookAt) { L.look = true; L.lookEnd = L.t + 1.5; ev.push(snd("look", L.rng() * 0.8 - 0.4)); }
-      if (L.look && L.t >= L.lookEnd) { L.look = false; L.lookAt = L.t + (2.2 + L.rng() * 3) / L.speed; }
-    }
-    L.susp = Math.max(0, L.susp - 4 * dt);
-    return ev.concat(checkSusp(G, L));
-  }
+  if (L.phase === "sneak") return sneakTick(L, dt).concat(checkSusp(G, L));
   if (L.phase === "strikeIntro") { if (!busy && L.t > 0.3) { L.phase = "strike"; L.t = 0; } return ev; }
   if (L.phase === "strike") {
     ev = ev.concat(strikeTick(L.strike, dt));
@@ -552,6 +662,36 @@ function liveTick(G, dt, busy) {
   }
   if (L.phase === "over") { if (!busy && L.t > 1.2) { var p = L.after; G.live = null; go(G, p.id, p); return [{ amb: G.P.lv ? ROOM[G.P.lv.room].amb : null, level: 1 }].concat(p.ev || []); } }
   return ev;
+}
+// Sneaking, the same for pranks and lessons. ears: move only in the noise. eyes: freeze while they look.
+function sneakTick(L, dt) {
+  var ev = [];
+  if (L.mode === "ears") {
+    if (!L.cover && L.t >= L.coverAt) { L.cover = true; L.coverEnd = L.t + L.loud; ev.push(snd(L.sound, 0, 0.9)); }
+    if (L.cover && L.t >= L.coverEnd) { L.cover = false; L.coverAt = L.t + (0.9 + L.rng() * 1.5) / L.speed; }
+  } else {
+    if (L.t >= L.coverAt) { L.coverAt = L.t + L.loud + 0.2; ev.push(snd(L.sound, 0, 0.55)); }
+    if (!L.look && L.t >= L.lookAt) { L.look = true; L.lookEnd = L.t + 1.5; ev.push(snd("look", L.rng() * 0.8 - 0.4)); }
+    if (L.look && L.t >= L.lookEnd) { L.look = false; L.lookAt = L.t + (2.2 + L.rng() * 3) / L.speed; }
+  }
+  L.susp = Math.max(0, L.susp - 4 * dt);
+  return ev;
+}
+function stepCore(G, L) {
+  var ev = [];
+  if (L.creak) { L.creak = null; L.susp += 28 * L.alert; ev.push(snd("creak", 0, 1)); }
+  else if (L.mode === "ears") L.susp += L.cover ? 3 : 34 * L.alert;
+  else L.susp += L.look ? 40 * L.alert : 3;
+  L.done++;
+  ev.push(snd(G.P.as === "samual" ? "tiptoe_sam" : "tiptoe", 0, 0.5)); ev.push({ tone: L.done / L.need });
+  return ev;
+}
+function maybeCreak(L) { if (L.creaks && L.done < L.need - 1 && L.rng() < L.creaks) { L.creak = L.rng() < 0.5 ? -1 : 1; return [snd("creak_warn", L.creak * 0.9, 0.7)]; } return []; }
+// Left or Right while sneaking: around a squeaky board, or onto it.
+function sideKey(L, k) {
+  if (L.creak && ((L.creak < 0 && k === "right") || (L.creak > 0 && k === "left"))) { L.creak = null; return [snd("sidestep", k === "left" ? -0.5 : 0.5, 0.6)]; }
+  if (L.creak) { L.creak = null; L.susp += 28 * L.alert; return [snd("creak", 0, 1)]; }
+  return [snd("sidestep", k === "left" ? -0.5 : 0.5, 0.5)];
 }
 function checkSusp(G, L) {
   var ev = [], who = L.mode === "ears" ? "samual" : (G.P.lv.target === "twins" ? "alice" : G.P.lv.target);
@@ -572,6 +712,7 @@ function caught(G, L) {
 }
 function liveKey(G, k) {
   var L = G.live; if (!L) return null;
+  if (L.kind === "lesson") return lessonKey(G, L, k);
   if (!G.P.lv || L.phase === "over") return [];
   if (k === "r") return [{ hush: true }, say(L.kind === "lab" ? labInstr(L) : L.phase === "sneak" || L.phase === "intro" ? sneakInstr(G, L, true) : strikeInstr(L), "narrator", true)];
   if (k === "s") return [help(L.kind === "lab" ? "Lab step " + (L.i + 1) + " of 3: " + LAB_STEPS[L.i].name + "." : L.phase === "sneak" || L.phase === "intro" ? (L.need - L.done) + " steps to go. " + T(G).name + " is " + suspWord(L.susp) + "." : "Do it now! " + T(G).name + " is " + suspWord(L.susp) + ".")];
@@ -579,32 +720,21 @@ function liveKey(G, k) {
   if (L.kind === "lab") return labKey(G, L, k);
   if (L.phase === "sneak") {
     if (k === "up") return step(G, L);
-    if (k === "left" || k === "right") {
-      if (L.creak && ((L.creak < 0 && k === "right") || (L.creak > 0 && k === "left"))) { L.creak = null; return [snd("sidestep", k === "left" ? -0.5 : 0.5, 0.6)]; }
-      if (L.creak) { L.creak = null; L.susp += 28 * L.alert; return [snd("creak", 0, 1)].concat(checkSusp(G, L)); }
-      return [snd("sidestep", k === "left" ? -0.5 : 0.5, 0.5)];
-    }
+    if (k === "left" || k === "right") return sideKey(L, k).concat(checkSusp(G, L));
     return [];
   }
   if (L.phase === "strike") { var ev = strikeKey(L.strike, k); if (L.strike.done) ev = ev.concat(prankResult(G, L)); return ev; }
   return [];
 }
 function step(G, L) {
-  var ev = [], P = G.P;
-  if (L.creak) { L.creak = null; L.susp += 28 * L.alert; ev.push(snd("creak", 0, 1)); }
-  else if (L.mode === "ears") L.susp += L.cover ? 3 : 34 * L.alert;
-  else L.susp += L.look ? 40 * L.alert : 3;
-  L.done++;
-  ev.push(snd(P.as === "samual" ? "tiptoe_sam" : "tiptoe", 0, 0.5)); ev.push({ tone: L.done / L.need });
+  var ev = stepCore(G, L);
   ev = ev.concat(checkSusp(G, L)); if (L.phase !== "sneak") return ev;
   if (L.done >= L.need) {
     L.phase = "strikeIntro"; L.t = 0;
     var x = item(L.item);
     L.strike = newStrike(x.style, { speed: L.speed, rng: L.rng });
     ev.push(snd("arrive", 0, 0.6)); ev.push(say("You made it! " + strikeInstr(L), "narrator"));
-  } else if (L.level >= 3 && L.done < L.need - 1 && L.rng() < 0.3) {
-    L.creak = L.rng() < 0.5 ? -1 : 1; ev.push(snd("creak_warn", L.creak * 0.9, 0.7));
-  }
+  } else ev = ev.concat(maybeCreak(L));
   return ev;
 }
 function strikeInstr(L) { var x = item(L.item); return "Now, " + itemName(L.item) + ". " + INSTR[x.style]; }
@@ -618,7 +748,8 @@ function prankResult(G, L) {
   if (tid === "twins") { ev.push(say(x.twin, "alice")); ev.push(say(rng.pick(["What she said! Samual!", "Samual! You are so dead!", "Mom! Samual pranked us again!"]), "amy")); }
   else ev.push(say(tid === "samual" ? x.sam : x.twin, tid));
   ev.push(snd("laugh_" + (P.as === "samual" ? "sam" : "twin"), 0, 0.8));
-  lv.pranks.push({ item: L.item, cats: x.cats, pts: pts, q: s.q, susp: L.susp }); lv.points += pts; P.points += pts; P.stats.pranks++; G.dirty = true;
+  lv.pranks.push({ item: L.item, cats: x.cats, pts: pts, q: s.q, susp: L.susp });
+  P.videos.unshift({ as: P.as, tid: tid, item: L.item, pts: pts, does: fill(does, tid), react: tid === "samual" ? x.sam : x.twin, sound: x.sound, day: today(G) }); if (P.videos.length > 12) P.videos.length = 12; lv.points += pts; P.points += pts; P.stats.pranks++; G.dirty = true;
   ev = ev.concat(bump(G, "pranks"), bump(G, "points", pts), bump(G, "tool:" + L.item));
   if (x.holiday) ev = ev.concat(bump(G, "holiday"));
   if (L.susp < 25) ev = ev.concat(bump(G, "stealth"));
@@ -700,6 +831,8 @@ function labNext(G, L) {
 function liveView(G) {
   var L = G.live, b = function (label, act) { return { t: "button", label: label, act: act }; };
   if (!L) return { id: "x", title: NAME, lines: [], items: [b("Home", "home")] };
+  if (L.kind === "lesson") return { id: "lesson", title: "Lesson: " + D.LESSONS[side(G.P)][L.lesson].name, lines: ["Listen to " + teacher(G.P).name + " and Wiggins, and use the keys they ask for."],
+    items: [b("Up arrow: step forward", "key:up"), b("Left arrow", "key:left"), b("Right arrow", "key:right"), b("Space: do it", "key:space"), b("R: repeat", "key:r"), b("S: status", "key:s"), b("Leave the lesson (Escape)", "key:escape")], live: true, back: "key:escape", scene: scene(G) };
   var items = L.kind === "lab" ? [b("Space: do it", "key:space"), b("Left arrow", "key:left"), b("Right arrow", "key:right"), b("R: repeat", "key:r"), b("S: status", "key:s"), b("Stop (Escape)", "key:escape")]
     : [b("Up arrow: step forward", "key:up"), b("Left arrow: step around left", "key:left"), b("Right arrow: step around right", "key:right"), b("Space: do it", "key:space"), b("R: repeat", "key:r"), b("S: status", "key:s"), b("Sneak away (Escape)", "key:escape")];
   return { id: G.page.id, title: L.kind === "lab" ? "The lab: " + (G.P.known[L.recipe] ? D.RECIPES[L.recipe].name : "an experiment") : "Pranking " + L.tname + " with " + itemName(L.item), lines: [L.kind === "lab" ? "Listen to Wiggins, and use the keys he asks for." : "Listen, sneak, then do it."], items: items, live: true, back: "key:escape", scene: scene(G) };
@@ -707,8 +840,9 @@ function liveView(G) {
 
 // ---- Tease-offs -----------------------------------------------------------------------------------------------------
 function startTease(G, from, itemId) {
-  var P = G.P, tid = P.lv.target, bank = tid === "samual" ? D.TEASES.atSam : D.TEASES.atTwin;
-  G.tease = { from: from, item: itemId || null, order: rng.shuffle(bank.map(function (_, i) { return i; })), round: 0, me: 0, them: 0, bank: tid === "samual" ? "atSam" : "atTwin", last: "" };
+  // atSam: a sister teases Samual (you play Samual). atTwin: Samual teases a sister (you play a twin).
+  var P = G.P, tid = P.lv.target, key = tid === "samual" ? "atTwin" : "atSam", bank = D.TEASES[key];
+  G.tease = { from: from, item: itemId || null, order: rng.shuffle(bank.map(function (_, i) { return i; })), round: 0, me: 0, them: 0, bank: key, last: "" };
   go(G, "tease");
   return [{ hush: true }, snd("tease_start"), say(T(G).name + " and " + D.CHARS[P.as].name + ", face to face. It's a tease-off! First to two points wins.")].concat(teaseRound(G));
 }
@@ -834,6 +968,20 @@ function act(G, a, value, values) {
       if (goalDone(G)) { var cpl = completeLevel(G); go(G, "complete", cpl); ev = ev.concat(cpl.ev); }
       return ev;
     }
+    case "lessons": go(G, "lessons", { from: G.page.id === "room" ? "room" : G.page.from || (G.page.id === "home" ? "home" : undefined) }); return [help("Lessons with " + teacher(P).name + ". Choose one.")];
+    case "lessonsroom": go(G, "lessons", { from: "room" }); return [help("Lessons with " + teacher(P).name + ". Choose one."), say(side(P) === "twins" ? "Pull up a beanbag, my darlings." : "Grab a chair, kid.", teacher(P).role)];
+    case "lesson": return startLesson(G, +arg);
+    case "quizpick": return quizPick(G, +arg);
+    case "media": go(G, "media", { from: "home" }); return [{ amb: "amb_media", level: 1 }, help("The Media Center. The jukebox, the sound library, and prank replays.")];
+    case "mediaroom": go(G, "media", { from: "room" }); return [help("The Media Center. The jukebox, the sound library, and prank replays.")];
+    case "jukebox": go(G, "jukebox"); return [help("The jukebox. Choose a tune.")];
+    case "soundlib": go(G, "soundlib"); return [help("The sound library. Choose a sound to hear it.")];
+    case "replays": go(G, "replays"); return [help(P.videos.length ? "Prank replays. Choose one." : "No replays yet.")];
+    case "tune": { var j = JUKEBOX.filter(function (x) { return x[0] === arg; })[0]; return j ? [{ hush: true }, { music: arg, force: true }, help(j[1] + ".")] : []; }
+    case "hear": { var h2 = D.SOUND_LIBRARY.filter(function (x) { return x[0] === arg; })[0]; return h2 ? [help(h2[1]), { sound: arg, pan: 0, vol: 1, force: true }] : []; }
+    case "replay": { var v = P.videos[+arg]; if (!v) return [];
+      var who = v.tid === "twins" ? "alice" : v.tid;
+      return [{ hush: true }, snd("tease_start", 0, 0.5), say("Replay. " + D.CHARS[v.as].name + " against " + D.CHARS[v.tid].name + ". " + v.does), snd(v.sound), say(v.react, who), snd("laugh_" + (v.as === "samual" ? "sam" : "twin"), 0, 0.8)]; }
     case "leave": go(G, "leave"); return [help("Leave the level? Go home and keep your place, give up, or stay.")];
     case "giveup": P.lv = null; G.dirty = true; return home(G, "You gave up the level. You can play it again any time.");
   }
@@ -863,8 +1011,13 @@ function key(G, k) {
 
 // ---- The picture: what draw.js shows --------------------------------------------------------------------------------------------------
 function scene(G) {
-  var P = G.P, lv = P && P.lv; if (!lv) return null;
-  var room = ROOM[lv.room], L = G.live, people = [{ id: P.as, x: 0.2 }];
+  var P = G.P, lv = P && P.lv, L = G.live;
+  if (L && L.kind === "lesson") { var te = teacher(P), sl = { type: ROOM[te.room].type, name: ROOM[te.room].name.replace(/^the /, "The "), holiday: holiday(G).id, people: [{ id: P.as, x: 0.2 }, { id: te.role, x: 0.8 }] };
+    if (L.d && L.d.t === "sneak") { sl.people[0].x = 0.2 + 0.5 * (L.done / L.need); sl.live = { susp: clamp(L.susp, 0, 100) / 100, steps: L.done, need: L.need, look: L.look, cover: L.cover, creak: L.creak }; } else sl.live = { lesson: true };
+    if (L.strike && !L.strike.done) { var s1 = L.strike; sl.live.meter = s1.style === "timing" ? clamp((s1.t - s1.wait) / s1.T, 0, 1.3) : s1.style === "hold" ? (s1.holding ? clamp((s1.t - s1.h0) / s1.fill, 0, 1.4) : 0) : s1.style === "tap" ? clamp(s1.taps / s1.need, 0, 1) : s1.i / s1.len; sl.live.style = s1.style; }
+    return sl; }
+  if (!lv) return null;
+  var room = ROOM[lv.room], people = [{ id: P.as, x: 0.2 }];
   if (lv.tRoom === room.id) { if (lv.target === "twins") people.push({ id: "alice", x: 0.72 }, { id: "amy", x: 0.84 }); else people.push({ id: lv.target, x: 0.78 }); }
   var sc = { type: room.type, name: cap(room.name), holiday: holiday(G).id, people: people, lab: !!room.lab };
   if (L && L.kind === "prank") { people[0].x = 0.2 + 0.5 * (L.done / L.need); sc.live = { susp: clamp(L.susp, 0, 100) / 100, steps: L.done, need: L.need, phase: L.phase, look: L.look, cover: L.cover, creak: L.creak }; }
@@ -874,7 +1027,7 @@ function scene(G) {
 }
 
 return { VERSION: VERSION, NAME: NAME, LEVELS: LEVELS, ROLES: D.ROLES, PIPER_VOICES: D.PIPER_VOICES, newGame: newGame, start: start, view: view, act: act, key: key,
-  tick: liveTick, levelDef: levelDef, goalDone: goalDone, makeRng: makeRng, where: where, findRecipe: findRecipe, ROOM: ROOM, DIFF: DIFF,
+  tick: liveTick, LESSONS: D.LESSONS, levelDef: levelDef, goalDone: goalDone, makeRng: makeRng, where: where, findRecipe: findRecipe, ROOM: ROOM, DIFF: DIFF,
   _test: { startLevel: startLevel, toolsFor: toolsFor, recipesFor: recipesFor, item: item } };
 })();
 if (typeof module !== "undefined") module.exports = TM;

@@ -130,6 +130,7 @@ var AMB = {
   amb_quiet: function () { var b = buf(8); roomTone(b, 0.12, 200); return loopify(b, 1); },
   amb_house: function () { var b = buf(10); roomTone(b, 0.15, 180); for (var t = 2; t < 9; t += 3.5) creakSound(0.3, 300, 0.05).l.forEach(function (v, i) { put(b, at(t) + i, v, -0.6); }); return loopify(b, 1); },
   amb_drip: function () { var b = buf(8); roomTone(b, 0.1, 300); for (var t = 0.4; t < 7.6; t += 0.9 + rnd() * 0.8) { tone(b, t, 0.05, 900 + rnd() * 300, 0.25, 0.3, { to: 2000, exp: true, attack: 0.001, release: 0.02 }); tone(b, t + 0.12, 0.04, 1200, 0.06, -0.2, { to: 2400, exp: true, attack: 0.001, release: 0.02 }); } return loopify(b, 0.5); },
+  amb_media: function () { var b = buf(10); roomTone(b, 0.1, 250); for (var i = 0; i < b.l.length; i++) { var t = i / RATE; put(b, i, Math.sin(PI2 * 50 * t) * 0.02 + Math.sin(PI2 * 15734 * t) * 0.004, 0); } var lp = lowpass(180); for (var j = 0; j < b.l.length; j++) { var t2 = j / RATE; put(b, j, lp(noise()) * (0.5 + 0.5 * Math.sin(PI2 * 0.21 * t2)) * 0.6, Math.sin(PI2 * 0.05 * t2) * 0.5); } for (var k = 0; k < 12; k++) click(b, 0.4 + k * 0.8 + rnd() * 0.3, 1800, 0.08, rnd() * 1.6 - 0.8, 0.01); return loopify(b, 1); },
   amb_lab: function () { var b = bubbles(10, 0.15); for (var i = 0; i < b.l.length; i++) { var t = i / RATE; put(b, i, Math.sin(PI2 * 100 * t) * 0.04, 0); } return loopify(b, 1); }
 };
 
@@ -239,9 +240,12 @@ var TUNES = {
 var MAKERS = {};
 [AMB, TOOLS, GAME, TUNES].forEach(function (g) { for (var k in g) MAKERS[k] = g[k]; });
 MAKERS.snore = snore; MAKERS.piano = pianoPhrase; MAKERS.violin = violinPractice; MAKERS.tv = tv; MAKERS.sizzle = sizzle; MAKERS.typing = function () { return typing(true); };
+// Samual's audio game: blips panned all around and a little tune. The twins' dance game: a beat and stomps.
+MAKERS.videogame = function () { var b = buf(2.3), t2 = tune([[72, 0.5], [76, 0.5], [79, 0.5], [76, 0.5], [77, 1], [74, 1]], 240, "square", 0.6, 0.2); b = mix(b, t2, 0.5, 0); for (var k = 0; k < 9; k++) { var f = 600 + rnd() * 900, p = Math.sin(k * 1.7); tone(b, k * 0.24, 0.08, f, 0.25, p, { to: f * 1.5, wave: "square", attack: 0.002, release: 0.02 }); } tone(b, 2.0, 0.2, 1200, 0.2, 0, { to: 2400, wave: "tri" }); return b; };
+MAKERS.dancegame = function () { var b = buf(2.3), t2 = tune([[64, 0.5], [67, 0.5], [71, 0.5], [67, 0.5], [64, 0.5], [67, 0.5], [72, 1]], 220, "square", 0.5, 0.2); b = mix(b, t2, 0.45, 0); for (var k = 0; k < 8; k++) { thump(b, k * 0.27, 60, 25, 0.6, 0, 0.3); if (k % 2) footstep(b, k * 0.27 + 0.13, "wood", 0.6, k % 4 === 1 ? -0.4 : 0.4); } giggle(b, 1.8, 440, 0.25, 0.2, 2); return b; };
 MAKERS.pages = pages; MAKERS.swing = swing; MAKERS.clink_eat = clinkMunch; MAKERS.bubble = GAME.bubble; MAKERS.headphones = headphones; MAKERS.chatter = chatter;
 var SOUND_NAMES = Object.keys(MAKERS);
-var LEVEL = { click: 0.3, tiptoe: 0.25, tiptoe_sam: 0.22, amb_porch: 0.25, amb_fire: 0.3, amb_clock: 0.25, amb_fridge: 0.22, amb_quiet: 0.1, amb_house: 0.12, amb_drip: 0.25, amb_lab: 0.28,
+var LEVEL = { amb_media: 0.22, videogame: 0.65, dancegame: 0.7, click: 0.3, tiptoe: 0.25, tiptoe_sam: 0.22, amb_porch: 0.25, amb_fire: 0.3, amb_clock: 0.25, amb_fridge: 0.22, amb_quiet: 0.1, amb_house: 0.12, amb_drip: 0.25, amb_lab: 0.28,
   beep: 0.7, beep_mid: 0.7, ding: 0.75, creak_warn: 0.6, look: 0.75, snore: 0.75, pages: 0.6, swing: 0.65, typing: 0.65, headphones: 0.55, chatter: 0.7, tv: 0.7, sizzle: 0.6 };
 var GUIDE = { creak_warn: "a quiet creak on one side: a squeaky floorboard ahead, step around it the other way", creak: "a loud creak: you stepped on the squeaky board",
   look: "a chair creaks and someone says hm: your sisters are looking around, freeze", heartbeat: "they are getting suspicious", ding: "now: let go, or press Space",
