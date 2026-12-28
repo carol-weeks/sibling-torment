@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Tormentt for Linux: GTK 3, run with GJS. Copyright (C) 2026 Carol and Josh (jhdrummer3).
+// Sibling Torment for Linux: GTK 3, run with GJS. Copyright (C) 2026 Carol and Josh (jhdrummer3).
 // Twin sisters and their blind big brother prank each other in a giant mansion. The game, the
 // sounds and the pictures are shared with Windows and Android (in ../www); this file draws the
 // pages the game describes, plays the sounds, and speaks with the Piper AI voices.
@@ -13,7 +13,7 @@ const System = imports.system;
 let Gst = null;
 try { imports.gi.versions.Gst = "1.0"; Gst = imports.gi.Gst; Gst.init(null); } catch (e) { Gst = null; }
 
-const APP_ID = "org.sona.Tormentt";
+const APP_ID = "org.sona.SiblingTorment";
 const HERE = GLib.path_get_dirname(System.programPath || System.programInvocationName);
 const WWW = GLib.getenv("BP_WWW") || GLib.build_filenamev([HERE, "..", "www"]);
 const SILENT = !!GLib.getenv("BP_SILENT");            // tests: no speech, no sound
@@ -24,14 +24,16 @@ const { TMD, TS, TM, TDR } = NS;
 const NAME = TM.NAME;
 
 // ---- Files -------------------------------------------------------------------------------------------
-const CONFIG_DIR = GLib.build_filenamev([GLib.get_user_config_dir(), "tormentt"]);
+const CONFIG_DIR = GLib.build_filenamev([GLib.get_user_config_dir(), "sibling-torment"]);
 const SAVE = GLib.build_filenamev([CONFIG_DIR, "save.json"]);
-const DATA_DIR = GLib.build_filenamev([GLib.get_user_data_dir(), "tormentt"]);
+const DATA_DIR = GLib.build_filenamev([GLib.get_user_data_dir(), "sibling-torment"]);
 const VOICE_DIR = GLib.build_filenamev([DATA_DIR, "voices"]);
-const CACHE_DIR = GLib.build_filenamev([GLib.get_user_cache_dir(), "tormentt"]);
+const CACHE_DIR = GLib.build_filenamev([GLib.get_user_cache_dir(), "sibling-torment"]);
 const SOUND_DIR = GLib.build_filenamev([CACHE_DIR, "sounds-" + TM.VERSION]);
 const LINES_DIR = GLib.build_filenamev([CACHE_DIR, "lines"]);
-function loadSave() { try { return JSON.parse(readText(SAVE)); } catch (e) { return null; } }
+// Saves from before the game was called Sibling Torment are read from the old folder.
+const OLD_SAVE = GLib.build_filenamev([GLib.get_user_config_dir(), "tormentt", "save.json"]);
+function loadSave() { for (const f of [SAVE, OLD_SAVE]) { try { return JSON.parse(readText(f)); } catch (e) { /* next */ } } return null; }
 function writeSave(v) { try { GLib.mkdir_with_parents(CONFIG_DIR, 0o700); GLib.file_set_contents(SAVE + ".new", JSON.stringify(v)); GLib.rename(SAVE + ".new", SAVE); } catch (e) { /* not saved */ } }
 function screenReaderRunning() { try { const [, out] = GLib.spawn_command_line_sync("pgrep -f -i -c /linda-|orca"); return parseInt(new TextDecoder().decode(out), 10) > 0; } catch (e) { return false; } }
 
@@ -55,6 +57,14 @@ class Speaker {
   }
   send(line) { if (!this.pipe) return; try { this.pipe.write_all(new TextEncoder().encode(line + "\n"), null); } catch (e) { this.pipe = null; } }
   say(text, urgent, rate) { this.send("SAY " + Math.round(175 * (rate || 1)) + " " + (urgent ? 1 : 0) + " " + String(text).replace(/\s+/g, " ")); }
+  // The screen reader says it (on Sona, Linda takes it from the agent speech socket). The helper falls back to the computer voice.
+  reader(text, rate) {
+    return new Promise(res => {
+      if (!this.pipe) { GLib.timeout_add(GLib.PRIORITY_DEFAULT, SILENT ? 10 : 400, () => { res(); return false; }); return; }
+      const id = String(this.next++); this.waiting[id] = res;
+      this.send("READER " + id + " " + Math.round(175 * (rate || 1)) + " " + String(text).replace(/\s+/g, " "));
+    });
+  }
   read(text, rate, pitch) {
     return new Promise(res => {
       if (!this.pipe) { GLib.timeout_add(GLib.PRIORITY_DEFAULT, SILENT ? 10 : 400, () => { res(); return false; }); return; }
@@ -108,6 +118,8 @@ class Sounds {
     if (done) done();
   }
   start(path, vol, done, pan, loop) {
+    // At most 20 sounds at once: the oldest stops for a new one, so there are never more players than that.
+    if (this.playing.size >= 20) this.halt(this.playing.values().next().value);
     const ent = this.player(); if (!ent) { if (done) done(); return null; }
     const pb = ent.pb; ent.done = done || null; ent.loop = !!loop;
     pb.set_property("uri", GLib.filename_to_uri(path, null)); pb.set_property("volume", Math.max(0, Math.min(1.5, vol)));
@@ -143,7 +155,7 @@ class Sounds {
 }
 
 // ---- The characters' voices: Piper AI voices, one for each character ------------------------------------------------
-const session = new Soup.Session({ timeout: 60, user_agent: "Tormentt/" + TM.VERSION });
+const session = new Soup.Session({ timeout: 60, user_agent: "SiblingTorment/" + TM.VERSION });
 function download(url, path) {
   return new Promise((resolve, reject) => {
     const msg = Soup.Message.new("GET", url); if (!msg) { reject(new Error("bad address")); return; }
@@ -165,12 +177,12 @@ function download(url, path) {
 function isPiper(path) { try { const [ok, out, err] = GLib.spawn_sync(null, [path, "--help"], null, GLib.SpawnFlags.SEARCH_PATH, null); const t = new TextDecoder().decode(out) + new TextDecoder().decode(err); return ok && /--model/.test(t) && /output[-_]file/.test(t); } catch (e) { return false; } }
 function findPiper() {
   const env = GLib.getenv("BP_PIPER"); if (env && GLib.file_test(env, GLib.FileTest.IS_EXECUTABLE)) return env;
-  for (const app of ["tormentt", "sona-knockout", "sona-ballpark"]) { const own = GLib.build_filenamev([GLib.get_user_data_dir(), app, "piper", "piper"]); if (GLib.file_test(own, GLib.FileTest.IS_EXECUTABLE) && isPiper(own)) return own; }
+  for (const app of ["sibling-torment", "tormentt", "sona-knockout", "sona-ballpark"]) { const own = GLib.build_filenamev([GLib.get_user_data_dir(), app, "piper", "piper"]); if (GLib.file_test(own, GLib.FileTest.IS_EXECUTABLE) && isPiper(own)) return own; }
   const onPath = GLib.find_program_in_path("piper"); if (onPath && isPiper(onPath)) return onPath;
   return null;
 }
 // Voices another of Carol and Josh's games already downloaded are used from there.
-function sharedModel(voice) { for (const app of ["sona-knockout", "sona-ballpark"]) { const m = GLib.build_filenamev([GLib.get_user_data_dir(), app, "voices", voice + ".onnx"]); if (GLib.file_test(m, GLib.FileTest.EXISTS) && GLib.file_test(m + ".json", GLib.FileTest.EXISTS)) return m; } return null; }
+function sharedModel(voice) { for (const app of ["tormentt", "sona-knockout", "sona-ballpark"]) { const m = GLib.build_filenamev([GLib.get_user_data_dir(), app, "voices", voice + ".onnx"]); if (GLib.file_test(m, GLib.FileTest.EXISTS) && GLib.file_test(m + ".json", GLib.FileTest.EXISTS)) return m; } return null; }
 // The Piper engine of 2023 (the one downloaded for Arch, Debian, Ubuntu and Fedora) refuses voice
 // files that list two-letter sounds such as "aɪ", which newer voices do. It gets a copy without them.
 function isOldPiper(path) { const dir = GLib.path_get_dirname(path); return ["libpiper_phonemize.so.1", "piper_phonemize.dll"].some(f => GLib.file_test(GLib.build_filenamev([dir, f]), GLib.FileTest.EXISTS)); }
@@ -186,7 +198,7 @@ function voiceUrl(id) { const m = /^([a-z]{2})_([A-Z]{2})-(.+)-(x_low|low|medium
 class Booth {
   constructor(win) { this.win = win; this.piper = SILENT ? null : findPiper(); this.old = !!this.piper && isOldPiper(this.piper); this.queue = []; this.playing = false; this.token = 0; this.cur = null; this.getting = {}; this.made = new Map(); this.spoken = 0; }
   role(id) { return TM.ROLES.find(r => r.id === id) || TM.ROLES[0]; }
-  usePiper() { return !!this.piper && this.win.S.piper && !SILENT; }
+  usePiper() { return this.voiceKind() === "piper"; }
   model(voice) {
     const m = GLib.build_filenamev([VOICE_DIR, voice + ".onnx"]);
     if (GLib.file_test(m, GLib.FileTest.EXISTS) && GLib.file_test(m + ".json", GLib.FileTest.EXISTS)) return Promise.resolve(m);
@@ -232,21 +244,32 @@ class Booth {
     this.pump();
   }
   busy() { return this.playing || this.queue.length > 0; }
+  // How long a line may take to say, at most. Nothing ever waits longer than this, so a voice that
+  // never says it finished cannot stop the game.
+  limit(text, rate) { return Math.round((2 + String(text).split(/\s+/).length * 0.5 / (rate || 1)) * 1000); }
+  wait(p, ms) { return new Promise(res => { let fin = false; const id = GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => { if (!fin) { fin = true; res("late"); } return false; }); p.then(v => { if (!fin) { fin = true; GLib.source_remove(id); res(v); } }, () => { if (!fin) { fin = true; GLib.source_remove(id); res("failed"); } }); }); }
+  // "piper": the AI voices. "reader": your screen reader says the lines. "system": the computer's voice.
+  voiceKind() { const k = this.win.S.voiceKind; if (SILENT) return "system"; return k === "reader" ? "reader" : k === "system" || !this.piper ? "system" : "piper"; }
   async pump() {
     if (this.playing) return; this.playing = true; const my = this.token;
     while (this.queue.length && my === this.token) {
       const item = this.queue.shift(); this.curItem = item; this.win.status(item.text);
+      const r = this.role(item.who), rate = this.win.S.voiceRate * r.rate, kind = this.voiceKind(), lim = this.limit(item.text, rate) + 4000;
       let said = false;
-      if (this.usePiper()) {
-        if (this.queue[0]) this.synth(this.queue[0].text, this.queue[0].who).catch(() => {});
-        try {
-          const path = await this.synth(item.text, item.who);
+      try {
+        if (kind === "piper") {
+          if (this.queue[0]) this.synth(this.queue[0].text, this.queue[0].who).catch(() => {});
+          // A line not made yet (the first time, or while a voice downloads) is said by the computer voice instead of keeping the game waiting.
+          const path = await this.wait(this.synth(item.text, item.who), 6000);
           if (my !== this.token) break;
-          await new Promise(res => { if (!this.win.sounds.ok) { res(); return; } this.curDone = res; this.cur = this.win.sounds.start(path, Math.min(1.2, this.win.S.volume / 75), res); if (!this.cur) res(); });
-          said = true;
-        } catch (e) { if (TEST_AUDIO) log("a voice fell back: " + e); }
-      }
-      if (!said && my === this.token) { const r = this.role(item.who); await this.win.speaker.read(item.text, this.win.S.voiceRate * r.rate, Math.round((r.pitch - 1) * 120)); }
+          if (typeof path === "string" && path !== "late" && path !== "failed") {
+            await this.wait(new Promise(res => { if (!this.win.sounds.ok) { res(); return; } this.cur = this.win.sounds.start(path, Math.min(1.2, this.win.S.volume / 75), res); if (!this.cur) res(); }), lim);
+            said = true;
+          } else if (TEST_AUDIO) log("a voice fell back: " + path);
+        } else if (kind === "reader") { await this.wait(this.win.speaker.reader(item.text, rate), lim); said = true; }
+        if (!said && my === this.token) await this.wait(this.win.speaker.read(item.text, rate, Math.round((r.pitch - 1) * 120)), lim);
+      } catch (e) { log("voice: " + e); }
+      if (this.cur) { const c = this.cur; this.cur = null; this.win.sounds.halt(c); }
       this.spoken++;
     }
     this.cur = null; this.playing = false;
@@ -272,7 +295,7 @@ const LIVE_KEYS = { Up: "up", Down: "down", Left: "left", Right: "right", space:
 class Win {
   constructor(app) {
     this.app = app;
-    this.plat = { name: "linux", piper: false, piperMissing: false, canQuit: true, speakMenusOption: true, speakMenus: !screenReaderRunning() };
+    this.plat = { name: "linux", voiceChoice: true, piper: false, piperMissing: false, canQuit: true, speakMenusOption: true, speakMenus: !screenReaderRunning() };
     this.G = TM.newGame(loadSave(), this.plat); this.S = this.G.S;
     if (SILENT) { this.S.sounds = false; this.S.music = false; this.S.ambience = false; }
     this.speaker = new Speaker(); this.sounds = new Sounds(this); this.booth = new Booth(this);
@@ -381,7 +404,9 @@ class Win {
   tick() {
     if (!this.view || !this.view.live || !this.G.live) { this.timer = 0; return false; }
     const now = GLib.get_monotonic_time(), dt = Math.min(0.1, (now - this.last) / 1e6); this.last = now;
-    this.run(TM.tick(this.G, dt, this.booth.busy()));
+    // An error must never stop the game's clock: it is written to the log, and the game goes on.
+    try { this.run(TM.tick(this.G, dt, this.booth.busy())); }
+    catch (e) { this.errors = (this.errors || 0) + 1; logError(e, "game tick"); if (this.errors > 50) { this.timer = 0; this.say("Sorry, something went wrong. Your progress is saved.", true); return false; } }
     return true;
   }
   onFocus(w) {
@@ -420,7 +445,20 @@ async function selfTest(w) {
   const calls = parseInt(GLib.getenv("BP_SELFTEST_CALLS") || "0", 10);
   const fast = () => { if (!calls) w.booth.stop(); };
   press(/Make a new player/); w.entries.name.set_text("Test Kid"); press(/Start playing/); must(G.P && G.P.name === "Test Kid", "player made"); await shot("l1-home");
-  press(/Play level 1/); must(w.view.id === "room", "in a room"); await shot("l2-room");
+  // No tormenting without a license: lesson 1 through the window, then (with the other lessons marked passed) Mom's exam.
+  must(!w.widgets.some(x => x instanceof Gtk.Button && /^1\. Play mission/.test(x.get_label())), "levels are locked before the license");
+  press(/^1\. Earn your Tormenting License/); must(w.view.live, "lesson 1 is live"); await pause(300); await shot("l1b-lesson");
+  const live = async () => { let last = 0; for (let i = 0; i < 60000 && G.live; i++) { const L = G.live, s = L.strike; fast();
+      if (L.phase === "sneak") { if (L.creak) w.run(TM.key(G, L.creak < 0 ? "right" : "left")); else if (((L.mode === "ears" && L.cover && L.coverEnd - L.t > 0.15) || (L.mode === "eyes" && !L.look && L.lookAt - L.t > 0.2)) && L.t - last > 0.3) { last = L.t; w.run(TM.key(G, "up")); } }
+      if (s && !s.done && L.phase === "strike") { if (s.style === "timing" && s.t - s.wait >= s.T) w.run(TM.key(G, "space")); if (s.style === "tap" && s.go) w.run(TM.key(G, "space")); if (s.style === "aim" && s.cue && s.t - s.cue.at > 0.1) w.run(TM.key(G, s.cue.dir < 0 ? "left" : s.cue.dir > 0 ? "right" : "up")); if (s.style === "hold") { if (!s.holding) w.run(TM.key(G, "space")); else if (s.t - s.h0 >= s.fill) w.run(TM.key(G, "spaceUp")); } }
+      await pause(12); } for (let i = 0; i < 3000 && G.live; i++) { fast(); await pause(20); } };
+  await live(); must(w.view.id === "lessondone" && G.P.lessons.twins[0] >= 0.6, "passed lesson 1: " + w.view.id);
+  for (let i = 0; i < 60; i++) G.P.lessons.twins[i] = 1;
+  w.act("lessons"); press(/^9\. The Tormenting Sibling Exam/); await live();
+  for (let r = 0; r < 12 && w.view.id === "quiz"; r++) { const c = G.quiz.cur, k = c.kind === "tease" ? c.opts.findIndex(o => o[0] === "good") : (c.r.ok ? 0 : 1); press(new RegExp("^" + (k + 1) + "\\. ")); fast(); if (calls) for (let i = 0; i < 600 && w.booth.busy(); i++) await pause(50); }
+  must(G.P.license.twins, "passed the exam: " + w.view.title); await shot("l1c-license");
+  press(/^Home: start tormenting/);
+  press(/^1\. Play mission 1/); must(w.view.id === "room", "in a room"); await shot("l2-room");
   if (calls) for (let i = 0; i < 2400 && w.booth.spoken < calls; i++) await pause(50);
   fast();
   for (const r of TMD.ROOMS) for (let i = 0; i < r.spots.length; i++) if (r.spots[i].items.indexOf("feather") >= 0 && !(G.P.bag.feather > 0)) { w.act("go:" + r.id); w.act("search:" + i); }
@@ -437,7 +475,7 @@ async function selfTest(w) {
   for (let i = 0; i < 300 && w.view.id !== "complete"; i++) { fast(); await pause(20); }
   must(w.view.id === "complete", "level 1 complete: " + w.view.id); await shot("l4-complete");
   // The lab: Rainbow Foam.
-  press(/^Next: level 2/); fast(); G.P.bag.shaving = 1; G.P.bag.coloring = 1; G.P.known.rainbowfoam = 1; w.act("go:lab"); press(/^L\. Use the lab bench/); press(/^Make Rainbow Foam/);
+  press(/^Next: mission 2/); fast(); G.P.bag.shaving = 1; G.P.bag.coloring = 1; G.P.known.rainbowfoam = 1; w.act("go:lab"); press(/^L\. Use the lab bench/); press(/^Make Rainbow Foam/);
   must(w.view.live, "lab work"); await pause(300); await shot("l5-lab");
   for (let i = 0; i < 4000 && G.live; i++) {
     const L = G.live, s = L.strike; fast();
@@ -451,11 +489,10 @@ async function selfTest(w) {
   for (let i = 0; i < 6 && w.view.id === "tease"; i++) { const k = G.tease.cur.opts.findIndex(o => o[0] === "good"); press(new RegExp("^" + (k + 1) + "\\. ")); fast(); }
   must(G.P.stats.teases === 1, "won a tease-off");
   w.act("holiday", "halloween"); w.act("go:porch"); await shot("l7-halloween");
-  // A lesson with Grandma Rose, through the window's buttons, and the Media Center.
-  w.act("home"); press(/^9\. Lessons with Grandma Rose/); press(/^4\. Quick fingers/); must(w.view.live, "a live lesson"); await pause(300); await shot("l8-lesson");
-  for (let i = 0; i < 4000 && G.live; i++) { const L = G.live; fast(); if (L.strike && L.phase === "strike" && L.strike.go) w.run(TM.key(G, "space")); await pause(12); }
-  for (let i = 0; i < 300 && w.view.id !== "lessondone"; i++) { fast(); await pause(20); }
-  must(w.view.id === "lessondone" && G.P.lessons.twins[3] >= 0.6, "passed a lesson: " + w.view.id);
+  // The talking elevator, through the window's buttons.
+  w.act("walk"); press(/^E\. Take the elevator/); press(/^The third floor/); must(w.view.id === "walk" && G.page.floor === 2, "the elevator went up: " + w.view.id); fast();
+  // The lessons pages: units of five.
+  w.act("home"); press(/^9\. Lessons with Grandma Rose/); press(/^3\. Quick fingers/); must(w.view.id === "unit" && w.widgets.length === 6, "a unit page"); await shot("l8-unit");
   w.act("home"); press(/^0\. The Media Center/); press(/^1\. The jukebox/); press(/Halloween tune/); await shot("l9-media"); fast();
   for (const a of ["home", "chapters", "chapter:0", "daily", "bag", "family", "help", "settings", "home"]) w.act(a);
   must(GLib.file_test(SAVE, GLib.FileTest.EXISTS), "saved");

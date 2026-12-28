@@ -1,11 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-or-later
-// Tormentt for Windows and Android (and a web browser, with the browser's voices).
+// Sibling Torment for Windows and Android (and a web browser, with the browser's voices).
 // Copyright (C) 2026 Carol and Josh (jhdrummer3).
 // The game, the sounds and the pictures are the same files the Linux app uses. This file only
 // draws the pages that game.js describes, plays the sounds, and speaks.
 "use strict";
 const $ = id => document.getElementById(id);
-const KEY = "tormentt";
+const KEY = "sibling-torment";
 
 // ---- The host: Windows (Electron) or Android give us the AI voices -------------------------------------------
 const host = (() => {
@@ -21,8 +21,8 @@ const host = (() => {
 })();
 const WINDOWS = host.platform === "windows", ANDROID = host.platform === "android", TEST = !!host.test;
 let stored = null, firstRun = true;
-try { stored = JSON.parse(localStorage.getItem(KEY)); firstRun = !stored; } catch (e) { stored = null; }
-const plat = { name: host.platform, piper: WINDOWS, canQuit: WINDOWS, phoneVoices: [] };
+try { stored = JSON.parse(localStorage.getItem(KEY) || localStorage.getItem("tormentt")); firstRun = !stored; } catch (e) { stored = null; }
+const plat = { name: host.platform, voiceChoice: true, piper: WINDOWS, canQuit: WINDOWS, phoneVoices: [] };
 const G = TM.newGame(stored, plat), S = G.S;
 if (firstRun) S.speech = !host.screenReader();
 if (TEST) { S.sounds = false; S.ambience = false; S.speech = false; S.music = false; }
@@ -67,10 +67,22 @@ function say(text, urgent, force) {
   else if (window.speechSynthesis && !TEST) { if (urgent) speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.rate = S.rate; u.lang = "en-US"; speechSynthesis.speak(u); }
 }
 function hush() { if (ANDROID && window.AppNative.stop) window.AppNative.stop(); else if (window.speechSynthesis) speechSynthesis.cancel(); }
+let alt2 = false;
 const booth = (() => {
   const queue = []; let playing = false, token = 0, cur = null, curItem = null; const cache = new Map();
   const role = id => TM.ROLES.find(r => r.id === id) || TM.ROLES[0];
-  const usePiper = () => WINDOWS && S.piper;
+  const kind = () => S.voiceKind === "reader" ? "reader" : S.voiceKind === "piper" && WINDOWS ? "piper" : "system";
+  const usePiper = () => kind() === "piper";
+  // How long a line may take, at most. Nothing waits longer, so a voice that never says it finished cannot stop the game.
+  const limit = (text, rate) => (2 + String(text).split(/\s+/).length * 0.5 / (rate || 1)) * 1000 + 4000;
+  const wait = (p, ms) => new Promise(res => { let fin = false; const id = setTimeout(() => { if (!fin) { fin = true; res("late"); } }, ms); p.then(v => { if (!fin) { fin = true; clearTimeout(id); res(v); } }, () => { if (!fin) { fin = true; clearTimeout(id); res("failed"); } }); });
+  // Your screen reader says it: the words go into a live region that NVDA, JAWS, Narrator and TalkBack read at once.
+  function reader(text, who) {
+    return new Promise(res => {
+      const box = $("announce"); alt2 = !alt2; box.textContent = text + (alt2 ? "" : " ");
+      setTimeout(res, TEST ? 15 : 600 + String(text).split(/\s+/).length * 60000 / (175 * 1.3 * S.voiceRate * role(who).rate));
+    });
+  }
   function synth(text, who) {
     const key = S.voices[who] + "|" + S.voiceRate + "|" + text;
     if (cache.has(key)) return cache.get(key);
@@ -91,14 +103,18 @@ const booth = (() => {
   async function pump() {
     if (playing) return; playing = true; const my = token;
     while (queue.length && my === token) {
-      const item = queue.shift(); curItem = item; status(item.text);
-      if (usePiper() && !TEST) {
-        if (queue[0]) synth(queue[0].text, queue[0].who).catch(() => {});
-        try {
-          const b = await synth(item.text, item.who); if (my !== token) break;
-          await new Promise(res => { cur = playBuf(b, Math.min(1.2, S.volume / 75), 0); if (!cur) return res(); cur.onended = res; });
-        } catch (e) { await system(item.text, item.who); }
-      } else await system(item.text, item.who);
+      const item = queue.shift(), lim = limit(item.text, S.voiceRate * role(item.who).rate); curItem = item;
+      if (kind() !== "reader") status(item.text);
+      try {
+        if (usePiper() && !TEST) {
+          if (queue[0]) synth(queue[0].text, queue[0].who).catch(() => {});
+          const b = await wait(synth(item.text, item.who), 6000); if (my !== token) break;
+          if (b && b !== "late" && b !== "failed") await wait(new Promise(res => { cur = playBuf(b, Math.min(1.2, S.volume / 75), 0); if (!cur) return res(); cur.onended = res; }), lim);
+          else await wait(system(item.text, item.who), lim);
+        } else if (kind() === "reader") await wait(reader(item.text, item.who), lim);
+        else await wait(system(item.text, item.who), lim);
+      } catch (e) { console.log("voice: " + e); }
+      if (cur) { try { cur.stop(); } catch (e) { /* done */ } cur = null; }
     }
     cur = null; playing = false;
   }
@@ -169,7 +185,8 @@ function render() {
   if (!v.live && timer) { clearInterval(timer); timer = 0; if (ANDROID && window.AppNative.keepAwake) window.AppNative.keepAwake(false); }
 }
 function draw() { if (!canvas || performance.now() - drawn < 30) return; drawn = performance.now(); const sc = TM.view(G).scene; if (sc) TDR.scene(TDR.canvasPen(canvas.getContext("2d")), sc, canvas.width, canvas.height, S.contrast); }
-function tick() { const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000); lastT = now; run(TM.tick(G, dt, booth.busy())); }
+// An error must never stop the game: it goes to the log, and the game goes on.
+function tick() { const now = performance.now(), dt = Math.min(0.1, (now - lastT) / 1000); lastT = now; try { run(TM.tick(G, dt, booth.busy())); } catch (e) { console.log("game tick: " + (e && e.stack || e)); } }
 
 // ---- Keys -----------------------------------------------------------------------------------------------------------------------
 const NAMES = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", " ": "space", Escape: "escape", F1: "f1", F2: "f2", F3: "f3", F4: "f4" };
@@ -196,7 +213,19 @@ window.appSelfTest = async () => {
   const click = re => { const b = [...document.querySelectorAll("main button")].find(x => re.test(x.textContent)); must(b, "button " + re); b.click(); };
   click(/Make a new player/); document.querySelector('[data-entry="name"]').value = "Test Kid"; click(/Start playing/);
   must(G.P && G.P.name === "Test Kid", "player made"); await shot("t1-home");
-  click(/Play level 1/); must(G.page.id === "room", "in a room"); await shot("t2-room");
+  must(![...document.querySelectorAll("main button")].some(x => /^1\. Play mission/.test(x.textContent)), "levels are locked before the license");
+  G.P.lessons.twins = G.P.lessons.twins || {}; for (let i = 0; i < 60; i++) G.P.lessons.twins[i] = 1;
+  act("lessons"); click(/^9\. The Tormenting Sibling Exam/);
+  let last0 = 0;
+  for (let i = 0; i < 6000 && G.live; i++) { const L = G.live, s = L.strike;
+    if (L.phase === "sneak") { if (L.creak) run(TM.key(G, L.creak < 0 ? "right" : "left")); else if (L.cover && L.coverEnd - L.t > 0.15 && L.t - last0 > 0.3) { last0 = L.t; run(TM.key(G, "up")); } }
+    if (s && !s.done && L.phase === "strike") { if (s.style === "timing" && s.t - s.wait >= s.T) run(TM.key(G, "space")); if (s.style === "tap" && s.go) run(TM.key(G, "space")); if (s.style === "aim" && s.cue && s.t - s.cue.at > 0.1) run(TM.key(G, s.cue.dir < 0 ? "left" : s.cue.dir > 0 ? "right" : "up")); if (s.style === "hold") { if (!s.holding) run(TM.key(G, "space")); else if (s.t - s.h0 >= s.fill) run(TM.key(G, "spaceUp")); } }
+    await wait(20); }
+  await wait(1200);
+  for (let r = 0; r < 12 && G.page.id === "quiz"; r++) { const c = G.quiz.cur; click(new RegExp("^" + ((c.kind === "tease" ? c.opts.findIndex(o => o[0] === "good") : (c.r.ok ? 0 : 1)) + 1) + "\\. ")); }
+  must(G.P.license.twins, "passed the exam"); await shot("t1b-license");
+  click(/^Home: start tormenting/);
+  click(/^1\. Play mission 1/); must(G.page.id === "room", "in a room"); await shot("t2-room");
   const lv = G.P.lv;
   for (const r of TMD.ROOMS) for (let i = 0; i < r.spots.length; i++) if (r.spots[i].items.indexOf("feather") >= 0 && !G.P.bag.feather) { act("go:" + r.id); act("search:" + i); }
   must(G.P.bag.feather > 0, "found a feather");
@@ -209,9 +238,6 @@ window.appSelfTest = async () => {
     await wait(20);
   }
   await wait(1500); must(G.page.id === "complete", "level 1 complete: " + G.page.id); await shot("t4-complete");
-  act("home"); click(/^9\. Lessons/); click(/^4\. Quick fingers/); must(G.live, "a live lesson"); await wait(300); await shot("t5-lesson");
-  for (let i = 0; i < 3000 && G.live; i++) { const L = G.live; if (L.strike && L.phase === "strike" && L.strike.go) run(TM.key(G, "space")); await wait(20); }
-  await wait(1200); must(G.page.id === "lessondone" && G.P.lessons.twins[3] >= 0.6, "passed a lesson: " + G.page.id);
   act("home"); click(/^0\. The Media Center/); click(/^1\. The jukebox/); click(/Christmas tune/); await shot("t6-media");
   for (const a of ["home", "chapters", "daily", "bag", "family", "help", "settings", "home"]) act(a);
   must(localStorage.getItem(KEY), "saved");
